@@ -1,0 +1,224 @@
+// UK Tax Types for Self Assessment
+
+export interface EmploymentIncome {
+  grossSalary: number;
+  taxPaidAtSource: number;
+  employerPensionContribution: number;
+  employeePensionContribution: number;
+  benefitsInKind: number;
+  expenses: number;
+}
+
+export interface SelfEmploymentIncome {
+  turnover: number;
+  allowableExpenses: number;
+  capitalAllowances: number;
+  usesTradingAllowance: boolean;
+}
+
+export interface PropertyIncome {
+  rentReceived: number;
+  allowableExpenses: number;
+  mortgageInterest: number;
+  usesPropertyAllowance: boolean;
+  isFurnishedHolidayLet: boolean;
+}
+
+export interface SavingsAndInvestments {
+  bankInterest: number;
+  buildingSocietyInterest: number;
+  ukDividends: number;
+  foreignDividends: number;
+  otherSavingsIncome: number;
+}
+
+export interface OtherIncome {
+  stateRetirementPension: number;
+  otherPensions: number;
+  rentalIncomeAbroad: number;
+  capitalGains: number;
+  miscellaneousIncome: number;
+}
+
+export interface Deductions {
+  giftAidDonations: number;
+  pensionContributionsRelief: number;
+  marriageAllowanceTransferred: number;
+  blindPersonsAllowance: boolean;
+  tradingLossRelief: number;
+}
+
+export interface StudentLoan {
+  hasPlan1: boolean;
+  hasPlan2: boolean;
+  hasPlan4: boolean;
+  hasPlan5: boolean;
+  hasPostgraduate: boolean;
+}
+
+export interface TaxCodeInfo {
+  code: string;
+  additionalAllowance: number;
+}
+
+export type StudentLoanPlan =
+  | "plan1"
+  | "plan2"
+  | "plan4"
+  | "plan5"
+  | "postgraduate";
+
+export interface SelfAssessmentInputs {
+  taxYear: "2024-25" | "2025-26";
+  taxCode: TaxCodeInfo;
+  employment: EmploymentIncome;
+  selfEmployment: SelfEmploymentIncome;
+  property: PropertyIncome;
+  savings: SavingsAndInvestments;
+  other: OtherIncome;
+  deductions: Deductions;
+  studentLoan: StudentLoan;
+  higherRateThresholdScotland: boolean;
+}
+
+export interface TaxBand {
+  name: string;
+  from: number;
+  to: number;
+  rate: number;
+}
+
+export interface TaxCalculationResult {
+  // Income breakdown
+  totalEmploymentIncome: number;
+  totalSelfEmploymentProfit: number;
+  totalPropertyIncome: number;
+  totalSavingsIncome: number;
+  totalDividendIncome: number;
+  totalOtherIncome: number;
+  totalGrossIncome: number;
+
+  // Allowances applied
+  personalAllowance: number;
+  savingsStarterRateAllowance: number;
+  personalSavingsAllowance: number;
+  dividendAllowance: number;
+  propertyAllowanceApplied: number;
+  tradingAllowanceApplied: number;
+
+  // Taxable income
+  totalTaxableIncome: number;
+  taxableNonSavingsIncome: number;
+  taxableSavingsIncome: number;
+  taxableDividendIncome: number;
+
+  // Tax calculations
+  incomeTaxNonSavings: number;
+  incomeTaxSavings: number;
+  incomeTaxDividends: number;
+  taxCodeAdjustment: number;
+  totalIncomeTax: number;
+
+  // Tax bands breakdown
+  nonSavingsBands: TaxBandResult[];
+  savingsBands: TaxBandResult[];
+  dividendBands: TaxBandResult[];
+
+  // NI
+  class4NI: number;
+  class2NI: number;
+  employeeNI: number;
+
+  // Reliefs
+  giftAidHigherRateRelief: number;
+  pensionTaxRelief: number;
+  mortgageInterestRelief: number;
+  marriageAllowanceSaving: number;
+  blindPersonsAllowance: number;
+
+  // Student loans
+  studentLoanRepayments: StudentLoanRepayments;
+
+  // Final figures
+  totalTaxDue: number;
+  selfAssessmentLiability: number;
+  taxPaidAtSource: number;
+  taxOwedOrRefunded: number;
+  effectiveTaxRate: number;
+  marginalRate: number;
+
+  // Payment on account
+  firstPaymentOnAccount: number;
+  secondPaymentOnAccount: number;
+  balancingPayment: number;
+
+  // Notes & warnings
+  notes: string[];
+  warnings: string[];
+}
+
+export interface TaxBandResult {
+  name: string;
+  income: number;
+  rate: number;
+  tax: number;
+}
+
+export interface StudentLoanRepayments {
+  plan1: number;
+  plan2: number;
+  plan4: number;
+  plan5: number;
+  postgraduate: number;
+  total: number;
+}
+
+export interface TaxRates {
+  taxYear: string;
+  personalAllowance: number;
+  personalAllowanceTaperThreshold: number;
+  basicRateLimit: number;
+  higherRateLimit: number;
+  basicRate: number;
+  higherRate: number;
+  additionalRate: number;
+  savingsStarterRateLimit: number;
+  savingsStarterRate: number;
+  personalSavingsAllowanceBasic: number;
+  personalSavingsAllowanceHigher: number;
+  dividendAllowance: number;
+  dividendBasicRate: number;
+  dividendHigherRate: number;
+  dividendAdditionalRate: number;
+  propertyAllowance: number;
+  tradingAllowance: number;
+  capitalGainsAnnualExempt: number;
+  class2NIRate: number;
+  class2NISmallProfitsThreshold: number;
+  class2NIWeeklyRate: number;
+  class4NILowerProfitsLimit: number;
+  class4NIUpperProfitsLimit: number;
+  class4NIRate: number;
+  class4NIUpperRate: number;
+  employeeNILowerEarningsLimit: number;
+  employeeNIPrimaryThreshold: number;
+  employeeNIUpperEarningsLimit: number;
+  employeeNIRate: number;
+  employeeNIUpperRate: number;
+  studentLoanPlan1Threshold: number;
+  studentLoanPlan2Threshold: number;
+  studentLoanPlan4Threshold: number;
+  studentLoanPlan5Threshold: number;
+  studentLoanPostgradThreshold: number;
+  studentLoanRate: number;
+  studentLoanPostgradRate: number;
+  marriageAllowance: number;
+  blindPersonsAllowance: number;
+  changes: TaxChange[];
+}
+
+export interface TaxChange {
+  date: string;
+  description: string;
+  impact: "positive" | "negative" | "neutral";
+}
