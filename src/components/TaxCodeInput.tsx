@@ -24,13 +24,13 @@ export function TaxCodeInput({ value, onChange }: Props) {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <label htmlFor={codeId} className="text-sm font-medium text-gray-700">
+        <label htmlFor={codeId} className="text-sm font-medium text-gray-700 dark:text-gray-200">
           Tax Code
         </label>
         <button
           type="button"
           onClick={() => setShowGuide(!showGuide)}
-          className="text-gray-400 hover:text-blue-500 transition"
+          className="text-gray-400 dark:text-gray-500 hover:text-blue-500 dark:hover:text-blue-400 transition"
           title="Tax code guide"
           aria-label="Tax code guide"
           aria-expanded={showGuide}
@@ -48,16 +48,16 @@ export function TaxCodeInput({ value, onChange }: Props) {
             onChange({ ...value, code: e.target.value.toUpperCase() })
           }
           placeholder="1257L"
-          className="block w-32 rounded-md border border-gray-300 px-3 py-2 text-sm font-mono uppercase focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+          className="block w-32 rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-600 px-3 py-2 text-sm font-mono uppercase focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
           maxLength={8}
         />
         <div className="flex-1 flex items-center">
           {description ? (
-            <p className="text-xs text-blue-700 bg-blue-50 rounded px-2 py-1">
+            <p className="text-xs text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 rounded px-2 py-1">
               {description}
             </p>
           ) : value.code ? (
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-gray-500 dark:text-gray-400">
               Code-implied allowance (for reference):{" "}
               <strong>£{Math.max(0, parsed.allowance).toLocaleString()}</strong>
               {parsed.isScottish && " (Scottish rates)"}
@@ -77,23 +77,23 @@ export function TaxCodeInput({ value, onChange }: Props) {
       </div>
 
       {showGuide && (
-        <div className="mt-2 rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs space-y-1 max-h-60 overflow-y-auto">
-          <p className="font-semibold text-gray-700 mb-2">
+        <div className="mt-2 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950 p-3 text-xs space-y-1 max-h-60 overflow-y-auto">
+          <p className="font-semibold text-gray-700 dark:text-gray-200 mb-2">
             Common Tax Code Suffixes
           </p>
           {Object.entries(TAX_CODE_GUIDE).map(([code, desc]) => (
             <div key={code} className="flex gap-2">
-              <span className="font-mono font-bold text-blue-700 w-8 shrink-0">
+              <span className="font-mono font-bold text-blue-700 dark:text-blue-300 w-8 shrink-0">
                 {code}
               </span>
-              <span className="text-gray-600">{desc}</span>
+              <span className="text-gray-600 dark:text-gray-300">{desc}</span>
             </div>
           ))}
-          <p className="text-gray-500 pt-2 border-t border-gray-200 mt-2">
+          <p className="text-gray-500 dark:text-gray-400 pt-2 border-t border-gray-200 dark:border-gray-800 mt-2">
             Standard code is <strong>1257L</strong> — Personal Allowance of
             £12,570.
           </p>
-          <p className="text-gray-500">
+          <p className="text-gray-500 dark:text-gray-400">
             For Self Assessment, statutory personal allowance rules are used;
             PAYE coding adjustments are normally reflected in your tax paid figure.
           </p>

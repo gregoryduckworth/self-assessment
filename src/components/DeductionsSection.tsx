@@ -39,11 +39,11 @@ export function DeductionsSection({
           help="Self-employment losses carried forward or set against other income"
         />
         <div className="flex flex-col gap-2">
-          <label className="text-sm font-medium text-gray-700">
+          <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
             Marriage Allowance — transferred to spouse (£
             {marriageAllowance.toLocaleString()})
           </label>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-gray-500 dark:text-gray-400">
             If you earn less than £12,570, you can transfer £
             {marriageAllowance.toLocaleString()} of your Personal Allowance to a
             basic-rate-taxpaying spouse/civil partner — saving up to £
@@ -63,7 +63,7 @@ export function DeductionsSection({
               className={`px-3 py-1.5 rounded-md text-sm font-medium transition ${
                 value.marriageAllowanceTransferred > 0
                   ? "bg-blue-600 text-white"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700"
               }`}
             >
               {value.marriageAllowanceTransferred > 0
@@ -74,22 +74,22 @@ export function DeductionsSection({
         </div>
       </div>
 
-      <div className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
+      <div className="flex items-start gap-3 p-3 bg-gray-50 dark:bg-gray-950 rounded-lg">
         <input
           type="checkbox"
           id="blindPersons"
           checked={value.blindPersonsAllowance}
           onChange={(e) => set("blindPersonsAllowance", e.target.checked)}
-          className="w-4 h-4 mt-0.5 rounded border-gray-300 text-blue-600"
+          className="w-4 h-4 mt-0.5 rounded border-gray-300 dark:border-gray-700 text-blue-600 dark:text-blue-400"
         />
         <div>
           <label
             htmlFor="blindPersons"
-            className="text-sm font-medium text-gray-700 cursor-pointer"
+            className="text-sm font-medium text-gray-700 dark:text-gray-200 cursor-pointer"
           >
             Blind Person's Allowance (£{blindPersonsAllowance.toLocaleString()})
           </label>
-          <p className="text-xs text-gray-500 mt-0.5">
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
             Available if you are registered blind or severely sight-impaired.
             Adds to your personal allowance.
           </p>

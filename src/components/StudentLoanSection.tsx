@@ -56,7 +56,7 @@ export function StudentLoanSection({ value, onChange, rates }: Props) {
 
   return (
     <div className="space-y-3">
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-gray-500 dark:text-gray-400">
         Student loan repayments are collected through Self Assessment for
         self-employed income. Select all plans that apply to you.
       </p>
@@ -69,16 +69,16 @@ export function StudentLoanSection({ value, onChange, rates }: Props) {
               id={plan.key}
               checked={value[plan.key]}
               onChange={(e) => set(plan.key, e.target.checked)}
-              className="w-4 h-4 mt-0.5 rounded border-gray-300 text-blue-600"
+              className="w-4 h-4 mt-0.5 rounded border-gray-300 dark:border-gray-700 text-blue-600 dark:text-blue-400"
             />
             <label htmlFor={plan.key} className="cursor-pointer">
-              <span className="text-sm font-medium text-gray-700">
+              <span className="text-sm font-medium text-gray-700 dark:text-gray-200">
                 {plan.label}
               </span>
-              <span className="ml-2 text-xs text-gray-500">
+              <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">
                 {formatRate(rate)} above £{threshold.toLocaleString()}
               </span>
-              <p className="text-xs text-gray-400 mt-0.5">{plan.detail}</p>
+              <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{plan.detail}</p>
             </label>
           </div>
         );

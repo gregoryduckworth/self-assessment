@@ -30,7 +30,7 @@ export function SavingsSection({
   return (
     <div className="space-y-4">
       <div>
-        <h4 className="text-sm font-semibold text-gray-700 mb-3">
+        <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">
           Interest Income
         </h4>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -53,7 +53,7 @@ export function SavingsSection({
           />
         </div>
         {totalSavings > 0 && (
-          <div className="mt-2 p-2 bg-blue-50 rounded text-xs text-blue-700">
+          <div className="mt-2 p-2 bg-blue-50 dark:bg-blue-950/40 rounded text-xs text-blue-700 dark:text-blue-300">
             Personal Savings Allowance applicable: £
             {personalSavingsAllowance.toLocaleString()} (varies by marginal
             rate)
@@ -62,10 +62,10 @@ export function SavingsSection({
       </div>
 
       <div>
-        <h4 className="text-sm font-semibold text-gray-700 mb-3">
+        <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">
           Dividend Income
         </h4>
-        <div className="p-3 bg-gray-50 rounded-lg mb-3 text-xs text-gray-600 space-y-1">
+        <div className="p-3 bg-gray-50 dark:bg-gray-950 rounded-lg mb-3 text-xs text-gray-600 dark:text-gray-300 space-y-1">
           <p>
             Dividend Allowance:{" "}
             <strong>£{dividendAllowance.toLocaleString()}</strong>
@@ -92,7 +92,7 @@ export function SavingsSection({
           />
         </div>
         {totalDividends > dividendAllowance && (
-          <div className="mt-2 p-2 bg-amber-50 rounded text-xs text-amber-700">
+          <div className="mt-2 p-2 bg-amber-50 dark:bg-amber-950/40 rounded text-xs text-amber-700 dark:text-amber-300">
             £{(totalDividends - dividendAllowance).toLocaleString()} of
             dividends are above the allowance and will be taxed
           </div>

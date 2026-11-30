@@ -19,6 +19,7 @@ import { DeductionsSection } from "./components/DeductionsSection";
 import { StudentLoanSection } from "./components/StudentLoanSection";
 import { ResultsPanel } from "./components/ResultsPanel";
 import { TaxChangesPanel } from "./components/TaxChangesPanel";
+import { ThemeToggle } from "./components/ThemeToggle";
 
 const DEFAULT_INPUTS: SelfAssessmentInputs = {
   taxYear: "2025-26",
@@ -124,22 +125,23 @@ export default function App() {
   const hasAnyIncome = result.totalGrossIncome > 0;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
       {/* Header */}
-      <header className="bg-white border-b border-gray-200 shadow-sm">
+      <header className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center gap-3">
           <div className="bg-blue-600 rounded-lg p-2">
             <Calculator size={24} className="text-white" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-gray-900">
+            <h1 className="text-xl font-bold text-gray-900 dark:text-gray-50">
               UK Self Assessment Calculator
             </h1>
-            <p className="hidden sm:block text-sm text-gray-500">
+            <p className="hidden sm:block text-sm text-gray-500 dark:text-gray-400">
               Based on HMRC rates — accurate estimates for your SA return
             </p>
           </div>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle />
             <label htmlFor="tax-year" className="sr-only">
               Tax year
             </label>
@@ -147,7 +149,7 @@ export default function App() {
               id="tax-year"
               value={inputs.taxYear}
               onChange={(e) => set("taxYear", e.target.value as TaxYear)}
-              className="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium bg-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+              className="rounded-md border border-gray-300 dark:border-gray-700 px-3 py-1.5 text-sm font-medium bg-white dark:bg-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
             >
               {TAX_YEARS.map((year) => (
                 <option key={year} value={year}>
@@ -159,7 +161,7 @@ export default function App() {
         </div>
 
         {/* Tab nav */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex gap-4 border-t border-gray-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex gap-4 border-t border-gray-100 dark:border-gray-800">
           {(["calculator", "changes"] as const).map((tab) => (
             <button
               key={tab}
@@ -167,8 +169,8 @@ export default function App() {
               aria-current={activeTab === tab ? "page" : undefined}
               className={`px-1 py-2.5 text-sm font-medium border-b-2 transition ${
                 activeTab === tab
-                  ? "border-blue-600 text-blue-600"
-                  : "border-transparent text-gray-500 hover:text-gray-800"
+                  ? "border-blue-600 text-blue-600 dark:text-blue-400"
+                  : "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-100"
               }`}
             >
               {tab === "calculator"
@@ -187,7 +189,7 @@ export default function App() {
             {/* Inputs column */}
             <div className="space-y-4">
               {/* Tax code */}
-              <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-5">
+              <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm p-5">
                 <TaxCodeInput
                   value={inputs.taxCode}
                   onChange={(v) => set("taxCode", v)}
@@ -203,8 +205,8 @@ export default function App() {
               </Section>
 
               {/* Section picker */}
-              <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-5">
-                <p className="text-sm font-semibold text-gray-700 mb-3">
+              <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm p-5">
+                <p className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">
                   What else applies to you?
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -226,7 +228,7 @@ export default function App() {
                       className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium transition ${
                         enabled[key]
                           ? "bg-blue-600 border-blue-600 text-white"
-                          : "bg-white border-gray-300 text-gray-600 hover:border-blue-400 hover:text-blue-600"
+                          : "bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:border-blue-400 hover:text-blue-600 dark:hover:text-blue-400"
                       }`}
                     >
                       <span
@@ -234,7 +236,7 @@ export default function App() {
                         className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
                           enabled[key]
                             ? "bg-white border-white"
-                            : "border-gray-400"
+                            : "border-gray-400 dark:border-gray-500"
                         }`}
                       >
                         {enabled[key] && (
@@ -325,15 +327,15 @@ export default function App() {
                 {hasAnyIncome ? (
                   <ResultsPanel result={result} taxYear={inputs.taxYear} />
                 ) : (
-                  <div className="rounded-xl border-2 border-dashed border-gray-200 bg-white p-12 text-center">
+                  <div className="rounded-xl border-2 border-dashed border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-12 text-center">
                     <Calculator
                       size={40}
-                      className="text-gray-300 mx-auto mb-3"
+                      className="text-gray-300 dark:text-gray-600 mx-auto mb-3"
                     />
-                    <p className="text-gray-500 font-medium">
+                    <p className="text-gray-500 dark:text-gray-400 font-medium">
                       Enter your income details
                     </p>
-                    <p className="text-sm text-gray-400 mt-1">
+                    <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">
                       Results will appear here as you fill in the form
                     </p>
                   </div>

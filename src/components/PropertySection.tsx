@@ -27,10 +27,10 @@ export function PropertySection({
           help="Gross rental income from all UK residential and commercial properties"
         />
         <div className="flex flex-col gap-2">
-          <label className="text-sm font-medium text-gray-700">
+          <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
             Use Property Allowance (£{propertyAllowance.toLocaleString()})?
           </label>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-gray-500 dark:text-gray-400">
             If your expenses are under £{propertyAllowance.toLocaleString()},
             you can use the flat property allowance instead
           </p>
@@ -39,9 +39,9 @@ export function PropertySection({
               type="checkbox"
               checked={value.usesPropertyAllowance}
               onChange={(e) => set("usesPropertyAllowance", e.target.checked)}
-              className="w-4 h-4 rounded border-gray-300 text-blue-600"
+              className="w-4 h-4 rounded border-gray-300 dark:border-gray-700 text-blue-600 dark:text-blue-400"
             />
-            <span className="text-sm text-gray-700">
+            <span className="text-sm text-gray-700 dark:text-gray-200">
               Apply property allowance
             </span>
           </label>
@@ -49,7 +49,7 @@ export function PropertySection({
       </div>
 
       {!value.usesPropertyAllowance && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-gray-50 rounded-lg">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-gray-50 dark:bg-gray-950 rounded-lg">
           <CurrencyInput
             label="Allowable Property Expenses"
             value={value.allowableExpenses}
@@ -72,14 +72,14 @@ export function PropertySection({
               type="checkbox"
               checked={value.isFurnishedHolidayLet}
               onChange={(e) => set("isFurnishedHolidayLet", e.target.checked)}
-              className="w-4 h-4 rounded border-gray-300 text-blue-600"
+              className="w-4 h-4 rounded border-gray-300 dark:border-gray-700 text-blue-600 dark:text-blue-400"
             />
-            <span className="text-sm text-gray-700">
+            <span className="text-sm text-gray-700 dark:text-gray-200">
               Furnished Holiday Let (FHL)
             </span>
           </label>
           {value.isFurnishedHolidayLet && (
-            <p className="ml-6 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800">
+            <p className="ml-6 p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 rounded-lg text-xs text-amber-800 dark:text-amber-200">
               Under the FHL rules mortgage interest is deducted in full from
               your profits instead of the 20% tax credit. The FHL regime was
               abolished from 6 April 2025.
@@ -88,7 +88,7 @@ export function PropertySection({
         </div>
       )}
 
-      <div className="p-3 bg-amber-50 border border-amber-100 rounded-lg text-xs text-amber-900">
+      <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-100 dark:border-amber-900/60 rounded-lg text-xs text-amber-900 dark:text-amber-100">
         <p className="font-semibold mb-1">
           Section 24 — Mortgage Interest Restriction
         </p>
