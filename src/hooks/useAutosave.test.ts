@@ -106,6 +106,19 @@ describe("useAutosave", () => {
     expect(result.current.status).toBe("saved");
   });
 
+  it("clears the error after undoing a failed first save back to a blank form", () => {
+    const storage = memoryStorage();
+    vi.spyOn(storage, "setItem").mockImplementationOnce(() => {
+      throw new DOMException("Quota exceeded", "QuotaExceededError");
+    });
+    const { result, rerender } = renderAutosave(storage);
+    rerender({ state: withSalary(40000) });
+
+    rerender({ state: DEFAULT_STATE });
+
+    expect(result.current.status).toBe("idle");
+  });
+
   it("retries a failed write on the next change", () => {
     const storage = memoryStorage();
     vi.spyOn(storage, "setItem").mockImplementationOnce(() => {

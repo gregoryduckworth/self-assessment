@@ -123,6 +123,8 @@ export function useAutosave({
   if (!storage) status = "unavailable";
   else if (record.clearFailed) status = "clearFailed";
   else if (current === stored) status = "saved";
+  // An untouched form with nothing stored needs no save, even after a failure.
+  else if (stored === null && current === DEFAULT_SERIALISED) status = "idle";
   else if (record.writeFailed) status = "failed";
   else status = stored === null ? "idle" : "saved";
 
