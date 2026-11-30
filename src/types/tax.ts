@@ -68,8 +68,10 @@ export type StudentLoanPlan =
   | "plan5"
   | "postgraduate";
 
+export type TaxYear = "2024-25" | "2025-26" | "2026-27";
+
 export interface SelfAssessmentInputs {
-  taxYear: "2024-25" | "2025-26";
+  taxYear: TaxYear;
   taxCode: TaxCodeInfo;
   employment: EmploymentIncome;
   selfEmployment: SelfEmploymentIncome;
@@ -174,7 +176,7 @@ export interface StudentLoanRepayments {
 }
 
 export interface TaxRates {
-  taxYear: string;
+  taxYear: TaxYear;
   personalAllowance: number;
   personalAllowanceTaperThreshold: number;
   basicRateLimit: number;
@@ -214,6 +216,9 @@ export interface TaxRates {
   studentLoanPostgradRate: number;
   marriageAllowance: number;
   blindPersonsAllowance: number;
+  fullNewStatePensionWeekly: number;
+  // Furnished holiday lettings regime (abolished from 6 April 2025)
+  furnishedHolidayLetsRegime: boolean;
   changes: TaxChange[];
 }
 

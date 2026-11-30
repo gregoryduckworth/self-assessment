@@ -6,6 +6,7 @@ import type {
   TaxRates,
 } from "../types/tax";
 import { TAX_RATES_BY_YEAR } from "../data/taxRates";
+import { formatRate as pct } from "./format";
 
 function calcTaxOnBands(
   income: number,
@@ -33,7 +34,7 @@ export function calculateTax(
   inputs: SelfAssessmentInputs,
 ): TaxCalculationResult {
   const rates: TaxRates =
-    TAX_RATES_BY_YEAR[inputs.taxYear] ?? TAX_RATES_BY_YEAR["2025-26"];
+    TAX_RATES_BY_YEAR[inputs.taxYear] ?? TAX_RATES_BY_YEAR["2026-27"];
   const notes: string[] = [];
   const warnings: string[] = [];
 
@@ -63,7 +64,15 @@ export function calculateTax(
     ? Math.min(inputs.selfEmployment.turnover, rates.tradingAllowance)
     : 0;
 
-  // Property income
+  // Property income. The property allowance replaces all expenses, including
+  // finance costs, so expenses and mortgage interest only count without it.
+  // Under the furnished holiday lettings regime (abolished April 2025) finance
+  // costs were deducted in full rather than given as a 20% tax credit.
+  const fhlRegimeApplies =
+    rates.furnishedHolidayLetsRegime && inputs.property.isFurnishedHolidayLet;
+  const financeCosts = inputs.property.usesPropertyAllowance
+    ? 0
+    : inputs.property.mortgageInterest;
   const rawPropertyIncome = inputs.property.rentReceived;
   let propertyAllowanceApplied = 0;
   let totalPropertyIncome = 0;
@@ -87,7 +96,9 @@ export function calculateTax(
   } else {
     totalPropertyIncome = Math.max(
       0,
-      rawPropertyIncome - inputs.property.allowableExpenses,
+      rawPropertyIncome -
+        inputs.property.allowableExpenses -
+        (fhlRegimeApplies ? financeCosts : 0),
     );
   }
 
@@ -232,19 +243,19 @@ export function calculateTax(
   // Non-savings tax bands (stacked: non-savings first, then savings, then dividends)
   const nonSavingsBands = calcTaxOnBands(taxableNonSavings, [
     {
-      name: "Basic Rate (20%)",
+      name: `Basic Rate (${pct(rates.basicRate)})`,
       from: 0,
       to: extendedBasicRateLimit - personalAllowance,
       rate: rates.basicRate,
     },
     {
-      name: "Higher Rate (40%)",
+      name: `Higher Rate (${pct(rates.higherRate)})`,
       from: extendedBasicRateLimit - personalAllowance,
       to: rates.higherRateLimit - personalAllowance,
       rate: rates.higherRate,
     },
     {
-      name: "Additional Rate (45%)",
+      name: `Additional Rate (${pct(rates.additionalRate)})`,
       from: rates.higherRateLimit - personalAllowance,
       to: Infinity,
       rate: rates.additionalRate,
@@ -275,19 +286,19 @@ export function calculateTax(
   // Savings tax bands
   const savingsBands = calcTaxOnBands(taxableSavings, [
     {
-      name: "Savings Basic Rate (20%)",
+      name: `Savings Basic Rate (${pct(rates.basicRate)})`,
       from: 0,
       to: remainingBasic,
       rate: rates.basicRate,
     },
     {
-      name: "Savings Higher Rate (40%)",
+      name: `Savings Higher Rate (${pct(rates.higherRate)})`,
       from: 0,
       to: remainingHigher,
       rate: rates.higherRate,
     },
     {
-      name: "Savings Additional Rate (45%)",
+      name: `Savings Additional Rate (${pct(rates.additionalRate)})`,
       from: 0,
       to: Infinity,
       rate: rates.additionalRate,
@@ -308,19 +319,19 @@ export function calculateTax(
   // Dividend tax bands
   const dividendBands = calcTaxOnBands(taxableDividends, [
     {
-      name: "Dividend Basic Rate (8.75%)",
+      name: `Dividend Basic Rate (${pct(rates.dividendBasicRate)})`,
       from: 0,
       to: remainingBasicForDivs,
       rate: rates.dividendBasicRate,
     },
     {
-      name: "Dividend Higher Rate (33.75%)",
+      name: `Dividend Higher Rate (${pct(rates.dividendHigherRate)})`,
       from: 0,
       to: remainingHigherForDivs,
       rate: rates.dividendHigherRate,
     },
     {
-      name: "Dividend Additional Rate (39.35%)",
+      name: `Dividend Additional Rate (${pct(rates.dividendAdditionalRate)})`,
       from: 0,
       to: Infinity,
       rate: rates.dividendAdditionalRate,
@@ -331,10 +342,11 @@ export function calculateTax(
   const incomeTaxSavings = savingsBands.reduce((s, b) => s + b.tax, 0);
   const incomeTaxDividends = dividendBands.reduce((s, b) => s + b.tax, 0);
 
-  // Mortgage interest relief (Section 24) – 20% tax credit on residential BTL finance costs
-  const mortgageInterestRelief = inputs.property.isFurnishedHolidayLet
-    ? 0 // FHL can deduct full finance costs
-    : inputs.property.mortgageInterest * rates.basicRate;
+  // Mortgage interest relief (Section 24) – basic rate tax credit on residential
+  // finance costs, limited to the property profits for the year.
+  const mortgageInterestRelief = fhlRegimeApplies
+    ? 0 // Deducted in full from FHL profits above
+    : Math.min(financeCosts, totalPropertyIncome) * rates.basicRate;
 
   // Gift Aid higher/additional rate relief
   const giftAidHigherRateRelief =
@@ -378,7 +390,7 @@ export function calculateTax(
 
   if (seProfit > 0) {
     notes.push(
-      "Class 2 NI has been abolished from April 2024. Class 4 NI at 6% applies on self-employed profits.",
+      `Class 2 NI has been abolished from April 2024. Class 4 NI at ${pct(rates.class4NIRate)} applies on self-employed profits.`,
     );
   }
 

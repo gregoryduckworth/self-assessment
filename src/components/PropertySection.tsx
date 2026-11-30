@@ -5,9 +5,15 @@ interface Props {
   value: PropertyIncome;
   onChange: (v: PropertyIncome) => void;
   propertyAllowance: number;
+  furnishedHolidayLetsRegime: boolean;
 }
 
-export function PropertySection({ value, onChange, propertyAllowance }: Props) {
+export function PropertySection({
+  value,
+  onChange,
+  propertyAllowance,
+  furnishedHolidayLetsRegime,
+}: Props) {
   const set = <K extends keyof PropertyIncome>(k: K, v: PropertyIncome[K]) =>
     onChange({ ...value, [k]: v });
 
@@ -59,35 +65,28 @@ export function PropertySection({ value, onChange, propertyAllowance }: Props) {
         </div>
       )}
 
-      <div className="flex flex-col gap-2">
-        <label className="flex items-center gap-2 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={value.isFurnishedHolidayLet}
-            onChange={(e) => set("isFurnishedHolidayLet", e.target.checked)}
-            className="w-4 h-4 rounded border-gray-300 text-blue-600"
-          />
-          <span className="text-sm text-gray-700">
-            Furnished Holiday Let (FHL)
-          </span>
-        </label>
-        {value.isFurnishedHolidayLet && (
-          <div className="ml-6 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800 space-y-1">
-            <p className="font-semibold">
-              FHL Rules (from April 2025 — FHL regime abolished)
+      {furnishedHolidayLetsRegime && (
+        <div className="flex flex-col gap-2">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={value.isFurnishedHolidayLet}
+              onChange={(e) => set("isFurnishedHolidayLet", e.target.checked)}
+              className="w-4 h-4 rounded border-gray-300 text-blue-600"
+            />
+            <span className="text-sm text-gray-700">
+              Furnished Holiday Let (FHL)
+            </span>
+          </label>
+          {value.isFurnishedHolidayLet && (
+            <p className="ml-6 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800">
+              Under the FHL rules mortgage interest is deducted in full from
+              your profits instead of the 20% tax credit. The FHL regime was
+              abolished from 6 April 2025.
             </p>
-            <p>
-              From 6 April 2025, FHLs are treated the same as standard UK
-              property income. Finance costs are subject to the same Section 24
-              restriction as other residential lets.
-            </p>
-            <p>
-              Capital gains tax reliefs (Business Asset Disposal Relief,
-              rollover, holdover) are no longer available.
-            </p>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
 
       <div className="p-3 bg-amber-50 border border-amber-100 rounded-lg text-xs text-amber-900">
         <p className="font-semibold mb-1">
@@ -98,6 +97,12 @@ export function PropertySection({ value, onChange, propertyAllowance }: Props) {
           mortgage interest from rental income. Instead, you receive a 20% tax
           credit. This is automatically calculated.
         </p>
+        {!furnishedHolidayLetsRegime && (
+          <p className="mt-1">
+            Holiday lets are included here too: the furnished holiday lettings
+            regime was abolished from 6 April 2025.
+          </p>
+        )}
       </div>
     </div>
   );

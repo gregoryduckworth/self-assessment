@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { HelpCircle } from "lucide-react";
 import { TAX_CODE_GUIDE, parseTaxCode } from "../data/taxRates";
+import { CurrencyInput } from "./CurrencyInput";
 import type { TaxCodeInfo } from "../types/tax";
 
 interface Props {
@@ -10,23 +11,29 @@ interface Props {
 
 export function TaxCodeInput({ value, onChange }: Props) {
   const [showGuide, setShowGuide] = useState(false);
+  const codeId = useId();
   const parsed = parseTaxCode(value.code);
 
-  const knownSuffix = Object.keys(TAX_CODE_GUIDE).find(
-    (k) =>
-      value.code.toUpperCase().endsWith(k) || value.code.toUpperCase() === k,
-  );
+  // Prefer the longest matching suffix so e.g. "0T" isn't described as "T".
+  const upperCode = value.code.toUpperCase().trim();
+  const knownSuffix = Object.keys(TAX_CODE_GUIDE)
+    .filter((k) => upperCode.endsWith(k))
+    .sort((a, b) => b.length - a.length)[0];
   const description = knownSuffix ? TAX_CODE_GUIDE[knownSuffix] : null;
 
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <label className="text-sm font-medium text-gray-700">Tax Code</label>
+        <label htmlFor={codeId} className="text-sm font-medium text-gray-700">
+          Tax Code
+        </label>
         <button
           type="button"
           onClick={() => setShowGuide(!showGuide)}
           className="text-gray-400 hover:text-blue-500 transition"
           title="Tax code guide"
+          aria-label="Tax code guide"
+          aria-expanded={showGuide}
         >
           <HelpCircle size={16} />
         </button>
@@ -34,6 +41,7 @@ export function TaxCodeInput({ value, onChange }: Props) {
 
       <div className="flex gap-3">
         <input
+          id={codeId}
           type="text"
           value={value.code}
           onChange={(e) =>
@@ -60,33 +68,12 @@ export function TaxCodeInput({ value, onChange }: Props) {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label className="text-sm font-medium text-gray-700">
-            Underpaid tax in code (earlier years)
-          </label>
-          <p className="text-xs text-gray-500 mb-1">
-            Enter HMRC amount such as "Underpaid tax for earlier years in your tax code".
-          </p>
-          <div className="relative rounded-md shadow-sm">
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-              <span className="text-gray-500 sm:text-sm">£</span>
-            </div>
-            <input
-              type="number"
-              min={0}
-              step="0.01"
-              value={value.additionalAllowance || ""}
-              onChange={(e) =>
-                onChange({
-                  ...value,
-                  additionalAllowance: parseFloat(e.target.value) || 0,
-                })
-              }
-              className="block w-full rounded-md border border-gray-300 pl-7 pr-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition"
-              placeholder="0.00"
-            />
-          </div>
-        </div>
+        <CurrencyInput
+          label="Underpaid tax in code (earlier years)"
+          value={value.additionalAllowance}
+          onChange={(v) => onChange({ ...value, additionalAllowance: v })}
+          help={`The amount HMRC shows as "Underpaid tax for earlier years" in your tax code notice.`}
+        />
       </div>
 
       {showGuide && (

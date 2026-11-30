@@ -1,4 +1,4 @@
-import type { TaxRates } from "../types/tax";
+import type { TaxRates, TaxYear } from "../types/tax";
 
 export const TAX_RATES_2024_25: TaxRates = {
   taxYear: "2024-25",
@@ -42,6 +42,8 @@ export const TAX_RATES_2024_25: TaxRates = {
   studentLoanPostgradRate: 0.06,
   marriageAllowance: 1260,
   blindPersonsAllowance: 3070,
+  fullNewStatePensionWeekly: 221.2,
+  furnishedHolidayLetsRegime: true,
   changes: [
     {
       date: "April 2024",
@@ -70,6 +72,12 @@ export const TAX_RATES_2024_25: TaxRates = {
       date: "April 2024",
       description:
         "Capital gains tax annual exempt amount reduced from £6,000 to £3,000",
+      impact: "negative",
+    },
+    {
+      date: "30 October 2024",
+      description:
+        "Capital gains tax rates on non-property assets raised from 10%/20% to 18%/24%, matching the rates for residential property",
       impact: "negative",
     },
     {
@@ -109,7 +117,7 @@ export const TAX_RATES_2025_26: TaxRates = {
   class4NIUpperProfitsLimit: 50270,
   class4NIRate: 0.06,
   class4NIUpperRate: 0.02,
-  employeeNILowerEarningsLimit: 6396,
+  employeeNILowerEarningsLimit: 6500, // £125/week
   employeeNIPrimaryThreshold: 12570,
   employeeNIUpperEarningsLimit: 50270,
   employeeNIRate: 0.08,
@@ -123,11 +131,19 @@ export const TAX_RATES_2025_26: TaxRates = {
   studentLoanPostgradRate: 0.06,
   marriageAllowance: 1260,
   blindPersonsAllowance: 3130,
+  fullNewStatePensionWeekly: 230.25,
+  furnishedHolidayLetsRegime: false,
   changes: [
     {
       date: "April 2025",
       description:
         "Income tax bands remain frozen at 2021 levels until at least April 2028 (fiscal drag)",
+      impact: "negative",
+    },
+    {
+      date: "April 2025",
+      description:
+        "Furnished holiday lettings regime abolished: holiday lets are now taxed like other property income, and mortgage interest gets the 20% tax credit instead of being fully deductible",
       impact: "negative",
     },
     {
@@ -151,7 +167,7 @@ export const TAX_RATES_2025_26: TaxRates = {
     {
       date: "April 2025",
       description:
-        "Student loan Plan 1 and Plan 2 repayment thresholds uprated with inflation",
+        "Student loan Plan 1, Plan 2 and Plan 4 repayment thresholds uprated with inflation",
       impact: "positive",
     },
     {
@@ -160,29 +176,133 @@ export const TAX_RATES_2025_26: TaxRates = {
       impact: "positive",
     },
     {
-      date: "2025-26 onwards",
+      date: "April 2025",
+      description: "ISA annual subscription limit remains at £20,000",
+      impact: "neutral",
+    },
+  ],
+};
+
+// Source: Budget 2026 (28 October 2026), Overview of Tax Legislation and Rates,
+// Annex A: rates and allowances (GOV.UK).
+export const TAX_RATES_2026_27: TaxRates = {
+  taxYear: "2026-27",
+  personalAllowance: 12570,
+  personalAllowanceTaperThreshold: 100000,
+  basicRateLimit: 50270,
+  higherRateLimit: 125140,
+  basicRate: 0.2,
+  higherRate: 0.4,
+  additionalRate: 0.45,
+  savingsStarterRateLimit: 5000,
+  savingsStarterRate: 0.0,
+  personalSavingsAllowanceBasic: 1000,
+  personalSavingsAllowanceHigher: 500,
+  dividendAllowance: 500,
+  dividendBasicRate: 0.1075, // Up from 8.75% from 6 April 2026
+  dividendHigherRate: 0.3575, // Up from 33.75% from 6 April 2026
+  dividendAdditionalRate: 0.3935,
+  propertyAllowance: 1000,
+  tradingAllowance: 1000,
+  capitalGainsAnnualExempt: 3000,
+  class2NIRate: 0,
+  class2NISmallProfitsThreshold: 0,
+  class2NIWeeklyRate: 0,
+  class4NILowerProfitsLimit: 12570,
+  class4NIUpperProfitsLimit: 50270,
+  class4NIRate: 0.06,
+  class4NIUpperRate: 0.02,
+  employeeNILowerEarningsLimit: 6708, // £129/week
+  employeeNIPrimaryThreshold: 12570,
+  employeeNIUpperEarningsLimit: 50270,
+  employeeNIRate: 0.08,
+  employeeNIUpperRate: 0.02,
+  studentLoanPlan1Threshold: 26900,
+  studentLoanPlan2Threshold: 29385,
+  studentLoanPlan4Threshold: 33795,
+  studentLoanPlan5Threshold: 25000, // First year of Plan 5 repayments
+  studentLoanPostgradThreshold: 21000,
+  studentLoanRate: 0.09,
+  studentLoanPostgradRate: 0.06,
+  marriageAllowance: 1260,
+  blindPersonsAllowance: 3250,
+  fullNewStatePensionWeekly: 241.3,
+  furnishedHolidayLetsRegime: false,
+  changes: [
+    {
+      date: "April 2026",
       description:
-        "Inherited pension pots will be subject to inheritance tax from April 2027",
+        "Dividend tax rates up by 2 percentage points: ordinary rate 10.75% (was 8.75%) and upper rate 35.75% (was 33.75%). The additional rate stays at 39.35%",
       impact: "negative",
     },
     {
-      date: "April 2025",
-      description: "ISA annual subscription limit remains at £20,000",
+      date: "April 2026",
+      description:
+        "Personal Allowance (£12,570) and income tax and NI thresholds stay frozen, now until April 2031",
+      impact: "negative",
+    },
+    {
+      date: "April 2026",
+      description:
+        "Making Tax Digital for Income Tax starts for sole traders and landlords with qualifying income over £50,000, who must keep digital records and send quarterly updates",
       impact: "neutral",
     },
     {
       date: "April 2026",
       description:
-        "Two-year rule for agricultural property relief and business property relief from IHT will be reduced for assets over £1m",
+        "Plan 5 student loan repayments begin, at 9% of income above £25,000",
+      impact: "neutral",
+    },
+    {
+      date: "April 2026",
+      description:
+        "Student loan thresholds uprated: Plan 1 £26,900, Plan 2 £29,385, Plan 4 £33,795",
+      impact: "positive",
+    },
+    {
+      date: "April 2026",
+      description: "Blind Person's Allowance increased to £3,250",
+      impact: "positive",
+    },
+    {
+      date: "April 2026",
+      description:
+        "Full new State Pension rises 4.8% to £241.30 a week (£12,547.60 a year) under the triple lock",
+      impact: "positive",
+    },
+    {
+      date: "April 2027 (announced)",
+      description:
+        "Savings income tax rates rise to 24% basic, 44% higher and 49% additional (Budget 2025 plus a further 2 points at Budget 2026). The £1,000/£500 Personal Savings Allowance and £5,000 starting rate are unchanged",
+      impact: "negative",
+    },
+    {
+      date: "April 2027 (announced)",
+      description:
+        "New separate property income tax rates of 24% basic, 44% higher and 49% additional in England, Wales and Northern Ireland",
+      impact: "negative",
+    },
+    {
+      date: "April 2027 (announced)",
+      description:
+        "Plan 2 student loan repayment threshold frozen at £29,385 for 2027-28",
       impact: "negative",
     },
   ],
 };
 
-export const TAX_RATES_BY_YEAR: Record<string, TaxRates> = {
+export const TAX_RATES_BY_YEAR: Record<TaxYear, TaxRates> = {
   "2024-25": TAX_RATES_2024_25,
   "2025-26": TAX_RATES_2025_26,
+  "2026-27": TAX_RATES_2026_27,
 };
+
+export const TAX_YEARS = Object.keys(TAX_RATES_BY_YEAR) as TaxYear[];
+
+/** "2026-27" → "2026/27" */
+export function formatTaxYear(year: TaxYear): string {
+  return year.replace("-", "/");
+}
 
 // Common tax code explanations
 export const TAX_CODE_GUIDE: Record<string, string> = {

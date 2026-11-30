@@ -1,12 +1,22 @@
 import { AlertTriangle, Info, ChevronDown, ChevronRight } from "lucide-react";
 import { useState } from "react";
-import type { TaxCalculationResult, TaxBandResult } from "../types/tax";
+import type {
+  TaxCalculationResult,
+  TaxBandResult,
+  TaxYear,
+} from "../types/tax";
+import { formatTaxYear } from "../data/taxRates";
 
 function fmt(n: number) {
   return n.toLocaleString("en-GB", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+}
+
+/** £1,234.50, or −£1,234.50 for deductions. */
+function money(n: number) {
+  return `${n < 0 ? "−" : ""}£${fmt(Math.abs(n))}`;
 }
 
 function SummaryRow({
@@ -28,7 +38,7 @@ function SummaryRow({
     >
       <span className={bold ? "text-gray-900" : "text-gray-600"}>{label}</span>
       <span className={bold ? "text-gray-900" : "text-gray-700"}>
-        £{fmt(value)}
+        {money(value)}
       </span>
     </div>
   );
@@ -62,13 +72,14 @@ function BandTable({
   );
 }
 
-export function ResultsPanel({ result }: { result: TaxCalculationResult }) {
+export function ResultsPanel({
+  result,
+  taxYear,
+}: {
+  result: TaxCalculationResult;
+  taxYear: TaxYear;
+}) {
   const [showBands, setShowBands] = useState(false);
-  const selfAssessmentLiability =
-    result.totalIncomeTax +
-    result.class4NI +
-    result.class2NI +
-    result.studentLoanRepayments.total;
   const netDueNow = Math.max(0, result.taxOwedOrRefunded);
 
   return (
@@ -219,24 +230,10 @@ export function ResultsPanel({ result }: { result: TaxCalculationResult }) {
               indent
             />
           )}
-          {result.mortgageInterestRelief > 0 && (
-            <SummaryRow
-              label="Mortgage Interest Tax Credit (20%)"
-              value={result.mortgageInterestRelief}
-              indent
-            />
-          )}
           {result.giftAidHigherRateRelief > 0 && (
             <SummaryRow
-              label="Gift Aid Higher Rate Relief"
+              label="Gift Aid relief (via extended basic rate band)"
               value={result.giftAidHigherRateRelief}
-              indent
-            />
-          )}
-          {result.marriageAllowanceSaving > 0 && (
-            <SummaryRow
-              label="Marriage Allowance Tax Saving"
-              value={result.marriageAllowanceSaving}
               indent
             />
           )}
@@ -253,6 +250,7 @@ export function ResultsPanel({ result }: { result: TaxCalculationResult }) {
         <button
           type="button"
           onClick={() => setShowBands(!showBands)}
+          aria-expanded={showBands}
           className="w-full flex items-center justify-between"
         >
           <h3 className="font-semibold text-gray-800">
@@ -341,7 +339,7 @@ export function ResultsPanel({ result }: { result: TaxCalculationResult }) {
           )}
           {result.class4NI > 0 && (
             <SummaryRow
-              label="Class 4 NI (Self-Employed, 6%/2%)"
+              label="Class 4 NI (Self-Employed)"
               value={result.class4NI}
               indent
             />
@@ -444,7 +442,7 @@ export function ResultsPanel({ result }: { result: TaxCalculationResult }) {
           <div className={`space-y-2 text-sm divide-y ${result.taxOwedOrRefunded >= 0 ? 'divide-orange-200' : 'divide-green-200'}`}>
             <div className="flex justify-between pb-2">
               <span className={result.taxOwedOrRefunded >= 0 ? 'text-orange-800' : 'text-green-800'}>Self Assessment liability</span>
-              <span className="font-semibold">£{fmt(selfAssessmentLiability)}</span>
+              <span className="font-semibold">£{fmt(result.selfAssessmentLiability)}</span>
             </div>
             <div className="flex justify-between py-2">
               <span className={result.taxOwedOrRefunded >= 0 ? 'text-orange-800' : 'text-green-800'}>Tax paid via PAYE</span>
@@ -528,8 +526,8 @@ export function ResultsPanel({ result }: { result: TaxCalculationResult }) {
 
       <p className="text-xs text-gray-400 text-center">
         This calculator provides estimates only. Always verify with HMRC or a
-        qualified accountant. Figures are based on published HMRC rates for{" "}
-        {result.totalGrossIncome > 0 ? "the selected" : "the current"} tax year.
+        qualified accountant. Figures are based on published HMRC rates for the{" "}
+        {formatTaxYear(taxYear)} tax year.
       </p>
     </div>
   );
