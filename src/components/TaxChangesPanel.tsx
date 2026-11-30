@@ -42,8 +42,8 @@ export function TaxChangesPanel({ initialYear }: Props) {
   };
 
   return (
-    <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm overflow-hidden">
-      <div className="px-5 py-4 bg-gradient-to-r from-indigo-50 dark:from-indigo-950/50 to-purple-50 dark:to-purple-950/50 border-b border-gray-100 dark:border-gray-800 flex flex-wrap items-center gap-3">
+    <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xs overflow-hidden">
+      <div className="px-5 py-4 bg-linear-to-r from-indigo-50 dark:from-indigo-950/50 to-purple-50 dark:to-purple-950/50 border-b border-gray-100 dark:border-gray-800 flex flex-wrap items-center gap-3">
         <div>
           <h3 className="font-semibold text-gray-800 dark:text-gray-100">
             Tax Changes for {formatTaxYear(year)}
@@ -73,7 +73,7 @@ export function TaxChangesPanel({ initialYear }: Props) {
                 tabIndex={selected ? 0 : -1}
                 onClick={() => setYear(y)}
                 onKeyDown={onTabKeyDown}
-                className={`rounded px-3 py-1 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                className={`rounded px-3 py-1 text-sm font-medium transition focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 ${
                   selected
                     ? "bg-blue-600 text-white"
                     : "text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-50"

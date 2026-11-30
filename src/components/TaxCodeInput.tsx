@@ -48,12 +48,12 @@ export function TaxCodeInput({ value, onChange }: Props) {
             onChange({ ...value, code: e.target.value.toUpperCase() })
           }
           placeholder="1257L"
-          className="block w-32 rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-600 px-3 py-2 text-sm font-mono uppercase focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+          className="block w-32 rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-600 px-3 py-2 text-sm font-mono uppercase focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-hidden"
           maxLength={8}
         />
         <div className="flex-1 flex items-center">
           {description ? (
-            <p className="text-xs text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 rounded px-2 py-1">
+            <p className="text-xs text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 rounded-sm px-2 py-1">
               {description}
             </p>
           ) : value.code ? (

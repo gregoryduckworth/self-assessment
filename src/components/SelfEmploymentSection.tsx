@@ -47,7 +47,7 @@ export function SelfEmploymentSection({
               type="checkbox"
               checked={value.usesTradingAllowance}
               onChange={(e) => set("usesTradingAllowance", e.target.checked)}
-              className="w-4 h-4 rounded border-gray-300 dark:border-gray-700 text-blue-600 dark:text-blue-400"
+              className="w-4 h-4 rounded-sm border-gray-300 dark:border-gray-700 text-blue-600 dark:text-blue-400"
             />
             <span className="text-sm text-gray-700 dark:text-gray-200">
               Apply trading allowance

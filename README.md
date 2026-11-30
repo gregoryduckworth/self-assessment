@@ -4,7 +4,7 @@ A static Vite + React + TypeScript + Tailwind app for estimating UK Self Assessm
 
 ## Local development
 
-Requires Node 20+.
+Requires Node 22.12+ (CI and Docker use Node 24).
 
 ```sh
 npm install
@@ -35,9 +35,11 @@ BASE_PATH=/self-assessment/ npm run build
 ```sh
 npm test            # run once
 npm run test:watch  # re-run on change
+npm run lint        # oxlint, configured in .oxlintrc.json
 ```
 
-The deploy workflow runs the tests before building, so a failing test stops a deploy.
+The deploy workflow runs lint and the tests before building, so a lint error or failing test stops a
+deploy.
 
 ## Tax rates
 

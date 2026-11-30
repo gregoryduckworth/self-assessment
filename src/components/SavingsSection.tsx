@@ -53,7 +53,7 @@ export function SavingsSection({
           />
         </div>
         {totalSavings > 0 && (
-          <div className="mt-2 p-2 bg-blue-50 dark:bg-blue-950/40 rounded text-xs text-blue-700 dark:text-blue-300">
+          <div className="mt-2 p-2 bg-blue-50 dark:bg-blue-950/40 rounded-sm text-xs text-blue-700 dark:text-blue-300">
             Personal Savings Allowance applicable: £
             {personalSavingsAllowance.toLocaleString()} (varies by marginal
             rate)
@@ -92,7 +92,7 @@ export function SavingsSection({
           />
         </div>
         {totalDividends > dividendAllowance && (
-          <div className="mt-2 p-2 bg-amber-50 dark:bg-amber-950/40 rounded text-xs text-amber-700 dark:text-amber-300">
+          <div className="mt-2 p-2 bg-amber-50 dark:bg-amber-950/40 rounded-sm text-xs text-amber-700 dark:text-amber-300">
             £{(totalDividends - dividendAllowance).toLocaleString()} of
             dividends are above the allowance and will be taxed
           </div>
