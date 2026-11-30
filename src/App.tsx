@@ -172,7 +172,7 @@ export default function App() {
             >
               {tab === "calculator"
                 ? "Calculator"
-                : `Tax Changes ${formatTaxYear(inputs.taxYear)}`}
+                : "Tax Changes"}
             </button>
           ))}
         </div>
@@ -180,7 +180,10 @@ export default function App() {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
         {activeTab === "changes" ? (
-          <TaxChangesPanel rates={rates} />
+          <TaxChangesPanel
+            key={inputs.taxYear}
+            initialYear={inputs.taxYear}
+          />
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Inputs column */}
