@@ -1,19 +1,21 @@
 import { CurrencyInput } from "./CurrencyInput";
-import type { SavingsAndInvestments } from "../types/tax";
+import type { SavingsAndInvestments, TaxRates } from "../types/tax";
+import { formatRate as pct } from "../utils/format";
 
 interface Props {
   value: SavingsAndInvestments;
   onChange: (v: SavingsAndInvestments) => void;
-  dividendAllowance: number;
+  rates: TaxRates;
   personalSavingsAllowance: number;
 }
 
 export function SavingsSection({
   value,
   onChange,
-  dividendAllowance,
+  rates,
   personalSavingsAllowance,
 }: Props) {
+  const { dividendAllowance } = rates;
   const set = <K extends keyof SavingsAndInvestments>(
     k: K,
     v: SavingsAndInvestments[K],
@@ -28,7 +30,7 @@ export function SavingsSection({
   return (
     <div className="space-y-4">
       <div>
-        <h4 className="text-sm font-semibold text-gray-700 mb-3">
+        <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">
           Interest Income
         </h4>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -36,7 +38,7 @@ export function SavingsSection({
             label="Bank Interest"
             value={value.bankInterest}
             onChange={(v) => set("bankInterest", v)}
-            help="Interest from current accounts, savings accounts, ISAs are tax-free (don't include here)"
+            help="Interest from current and savings accounts. Don't include ISA interest, which is tax-free."
           />
           <CurrencyInput
             label="Building Society Interest"
@@ -51,7 +53,7 @@ export function SavingsSection({
           />
         </div>
         {totalSavings > 0 && (
-          <div className="mt-2 p-2 bg-blue-50 rounded text-xs text-blue-700">
+          <div className="mt-2 p-2 bg-blue-50 dark:bg-blue-950/40 rounded text-xs text-blue-700 dark:text-blue-300">
             Personal Savings Allowance applicable: £
             {personalSavingsAllowance.toLocaleString()} (varies by marginal
             rate)
@@ -60,18 +62,19 @@ export function SavingsSection({
       </div>
 
       <div>
-        <h4 className="text-sm font-semibold text-gray-700 mb-3">
+        <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">
           Dividend Income
         </h4>
-        <div className="p-3 bg-gray-50 rounded-lg mb-3 text-xs text-gray-600 space-y-1">
+        <div className="p-3 bg-gray-50 dark:bg-gray-950 rounded-lg mb-3 text-xs text-gray-600 dark:text-gray-300 space-y-1">
           <p>
             Dividend Allowance:{" "}
-            <strong>£{dividendAllowance.toLocaleString()}</strong> (reduced from
-            £2,000 in 2022/23)
+            <strong>£{dividendAllowance.toLocaleString()}</strong>
           </p>
           <p>
-            Dividends above the allowance are taxed at: 8.75% (basic), 33.75%
-            (higher), 39.35% (additional)
+            Dividends above the allowance are taxed at{" "}
+            {pct(rates.dividendBasicRate)} (basic),{" "}
+            {pct(rates.dividendHigherRate)} (higher) and{" "}
+            {pct(rates.dividendAdditionalRate)} (additional).
           </p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -89,7 +92,7 @@ export function SavingsSection({
           />
         </div>
         {totalDividends > dividendAllowance && (
-          <div className="mt-2 p-2 bg-amber-50 rounded text-xs text-amber-700">
+          <div className="mt-2 p-2 bg-amber-50 dark:bg-amber-950/40 rounded text-xs text-amber-700 dark:text-amber-300">
             £{(totalDividends - dividendAllowance).toLocaleString()} of
             dividends are above the allowance and will be taxed
           </div>

@@ -34,10 +34,10 @@ export function SelfEmploymentSection({
           help="Total receipts from self-employment before any deductions"
         />
         <div className="flex flex-col gap-2">
-          <label className="text-sm font-medium text-gray-700">
+          <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
             Use Trading Allowance (£{tradingAllowance.toLocaleString()})?
           </label>
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-gray-500 dark:text-gray-400">
             Use the £{tradingAllowance.toLocaleString()} trading allowance
             instead of claiming actual expenses (beneficial if expenses are
             under £{tradingAllowance.toLocaleString()})
@@ -47,9 +47,9 @@ export function SelfEmploymentSection({
               type="checkbox"
               checked={value.usesTradingAllowance}
               onChange={(e) => set("usesTradingAllowance", e.target.checked)}
-              className="w-4 h-4 rounded border-gray-300 text-blue-600"
+              className="w-4 h-4 rounded border-gray-300 dark:border-gray-700 text-blue-600 dark:text-blue-400"
             />
-            <span className="text-sm text-gray-700">
+            <span className="text-sm text-gray-700 dark:text-gray-200">
               Apply trading allowance
             </span>
           </label>
@@ -57,7 +57,7 @@ export function SelfEmploymentSection({
       </div>
 
       {!value.usesTradingAllowance && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-gray-50 rounded-lg">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-gray-50 dark:bg-gray-950 rounded-lg">
           <CurrencyInput
             label="Allowable Business Expenses"
             value={value.allowableExpenses}
@@ -73,7 +73,7 @@ export function SelfEmploymentSection({
         </div>
       )}
 
-      <div className="p-3 bg-blue-50 rounded-lg text-sm text-blue-800">
+      <div className="p-3 bg-blue-50 dark:bg-blue-950/40 rounded-lg text-sm text-blue-800 dark:text-blue-200">
         <span className="font-semibold">Taxable Profit: </span>£
         {profit.toLocaleString("en-GB", {
           minimumFractionDigits: 2,

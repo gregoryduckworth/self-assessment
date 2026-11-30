@@ -1,12 +1,18 @@
 import { CurrencyInput } from "./CurrencyInput";
-import type { OtherIncome } from "../types/tax";
+import type { OtherIncome, TaxRates } from "../types/tax";
+import { formatTaxYear } from "../data/taxRates";
 
 interface Props {
   value: OtherIncome;
   onChange: (v: OtherIncome) => void;
+  rates: TaxRates;
 }
 
-export function OtherIncomeSection({ value, onChange }: Props) {
+const gbp = (n: number) =>
+  n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+export function OtherIncomeSection({ value, onChange, rates }: Props) {
+  const weeklyPension = rates.fullNewStatePensionWeekly;
   const set = <K extends keyof OtherIncome>(k: K, v: OtherIncome[K]) =>
     onChange({ ...value, [k]: v });
 
@@ -16,7 +22,7 @@ export function OtherIncomeSection({ value, onChange }: Props) {
         label="State Retirement Pension"
         value={value.stateRetirementPension}
         onChange={(v) => set("stateRetirementPension", v)}
-        help="Full new State Pension is £11,502.40 in 2025/26 (£221.20/week)"
+        help={`Full new State Pension is £${gbp(weeklyPension * 52)} in ${formatTaxYear(rates.taxYear)} (£${gbp(weeklyPension)}/week)`}
       />
       <CurrencyInput
         label="Other Pensions / Annuities"
@@ -34,7 +40,7 @@ export function OtherIncomeSection({ value, onChange }: Props) {
         label="Capital Gains (Taxable)"
         value={value.capitalGains}
         onChange={(v) => set("capitalGains", v)}
-        help={`Gains above the £3,000 annual exempt amount. CGT rates: 18%/24% (property), 10%/20% (other assets)`}
+        help={`For your records only: Capital Gains Tax isn't included in this estimate. Gains above the £${rates.capitalGainsAnnualExempt.toLocaleString()} annual exempt amount are taxed at 18% (basic rate) or 24% (higher rate).`}
       />
       <CurrencyInput
         label="Miscellaneous Income"
