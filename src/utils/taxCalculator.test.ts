@@ -128,48 +128,54 @@ describe("calculateTax", () => {
   });
 
   describe("tax code", () => {
-    it.each([
-      // £27,430 taxable at 20%
-      { code: "1257L", tax: 5486 },
-      // £29,000 taxable at 20%
-      { code: "1100L", tax: 5800 },
-      // £45,000 taxable: £37,700 at 20% + £7,300 at 40%
-      { code: "K500", tax: 10460 },
-      // £40,000 taxable: £37,700 at 20% + £2,300 at 40%
-      { code: "BR", tax: 8460 },
-      { code: "0T", tax: 8460 },
-      // Blank or unrecognised codes fall back to the standard £12,570
-      { code: "", tax: 5486 },
-      { code: "XYZ", tax: 5486 },
-      // NT: the employment income is not taxed
-      { code: "NT", tax: 0 },
-    ])(
-      "charges £$tax income tax on a £40k salary with code '$code'",
-      ({ code, tax }) => {
+    // A code only steers PAYE; the return always gets the statutory allowance.
+    it.each(["1257L", "1022L", "1100T", "K500", "BR", "D0", "0T", "", "XYZ"])(
+      "charges £5,486 income tax on a £40k salary with code '%s'",
+      (code) => {
         const result = calculateTax(salaryWithCode(40000, code));
 
-        expect(result.incomeTaxNonSavings).toBeCloseTo(tax, 2);
+        // £27,430 taxable at 20%
+        expect(result.incomeTaxNonSavings).toBeCloseTo(5486, 2);
       },
     );
 
-    it("keeps the basic rate band at £37,700 when the code's allowance differs", () => {
-      const result = calculateTax(salaryWithCode(60000, "1100L"));
+    it("doesn't tax employment income under an NT code", () => {
+      const result = calculateTax(salaryWithCode(40000, "NT"));
 
-      // £49,000 taxable: £37,700 at 20% + £11,300 at 40%
-      expect(result.incomeTaxNonSavings).toBeCloseTo(12060, 2);
+      expect(result.incomeTaxNonSavings).toBe(0);
     });
 
-    it.each([
-      { code: "1257L", allowance: 7570 },
-      { code: "1100L", allowance: 6000 },
-    ])(
-      "tapers the $code allowance by £1 for every £2 over £100,000",
-      ({ code, allowance }) => {
+    it.each(["1257L", "1022L", "K500", "0T"])(
+      "tapers the statutory allowance by £1 for every £2 over £100,000 with code '%s'",
+      (code) => {
         const result = calculateTax(salaryWithCode(110000, code));
 
-        expect(result.personalAllowance).toBe(allowance);
+        expect(result.personalAllowance).toBe(7570);
       },
     );
+
+    it("doesn't tax rent twice when HMRC has coded it out of the allowance", () => {
+      // PAYE under 1022L already collected 40% on the £2,350 coding
+      // adjustment, so only the uncoded £250 of rental profit is still owed.
+      const inputs = salaryWithCode(87261.76, "1022L");
+      inputs.employment.taxPaidAtSource = 23272.8;
+      inputs.property.rentReceived = 3600;
+      inputs.property.usesPropertyAllowance = true;
+      inputs.savings.bankInterest = 150;
+
+      const result = calculateTax(inputs);
+
+      // £77,291.76 taxable: £37,700 at 20% + £39,591.76 at 40% = £23,376.704
+      expect(result.taxOwedOrRefunded).toBeCloseTo(103.904, 2);
+    });
+
+    it("explains that a non-standard code only affects PAYE", () => {
+      const result = calculateTax(salaryWithCode(40000, "1022L"));
+
+      expect(result.notes).toContain(
+        "Tax code 1022L only changes the tax taken through PAYE. Your return uses the standard £12,570 Personal Allowance, because what the code adjusts for (such as rent or company benefits) is taxed where you enter it.",
+      );
+    });
 
     it("starts the additional rate at £125,140 of taxable income once the allowance is gone", () => {
       const result = calculateTax(salaryWithCode(150000, "1257L"));
@@ -178,28 +184,10 @@ describe("calculateTax", () => {
       expect(result.incomeTaxNonSavings).toBeCloseTo(53703, 2);
     });
 
-    it.each([
-      // Taper only takes the allowance to nil: £130,000 taxable
-      { code: "0T", tax: 44703 },
-      { code: "BR", tax: 44703 },
-      { code: "1100L", tax: 44703 },
-      // Only the K amount is added: £135,000 taxable
-      { code: "K500", tax: 46953 },
-    ])(
-      "doesn't turn the taper into extra income for '$code' on £130k",
-      ({ code, tax }) => {
-        const result = calculateTax(salaryWithCode(130000, code));
-
-        expect(result.incomeTaxNonSavings).toBeCloseTo(tax, 2);
-      },
-    );
-
     it("warns when the code isn't recognised", () => {
       const result = calculateTax(salaryWithCode(40000, "XYZ"));
 
-      expect(result.warnings).toContain(
-        `Tax code "XYZ" wasn't recognised, so the standard £12,570 Personal Allowance is used.`,
-      );
+      expect(result.warnings).toContain(`Tax code "XYZ" wasn't recognised.`);
     });
 
     it("warns that Scottish rates aren't modelled for an S code", () => {
