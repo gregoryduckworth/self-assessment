@@ -149,18 +149,18 @@ export function calculateTax(
         )
       : 0;
 
-  // The tax code sets the starting allowance; the taper still applies on top.
-  // A K code (or a taper larger than the code's allowance) leaves no allowance
-  // and adds the shortfall to taxable income instead. An NT code means the
-  // employment it applies to is not taxed, and other income gets the
-  // statutory allowance.
+  // The tax code sets the starting allowance; the taper still applies on top,
+  // but can only reduce the allowance to nil. Only a K code adds income: its
+  // amount is added to taxable income and it gives no allowance. An NT code
+  // means the employment it applies to is not taxed, and other income gets
+  // the statutory allowance.
   const taxCode = parseTaxCode(inputs.taxCode.code);
   const codeSetsAllowance = taxCode.isRecognised && !taxCode.isNoTax;
-  const allowanceAfterTaper =
-    (codeSetsAllowance ? taxCode.allowance : rates.personalAllowance) -
-    taperReduction;
-  const personalAllowance = Math.max(0, allowanceAfterTaper);
-  const taxCodeAddedIncome = Math.max(0, -allowanceAfterTaper);
+  const codeAllowance = codeSetsAllowance
+    ? Math.max(0, taxCode.allowance)
+    : rates.personalAllowance;
+  const personalAllowance = Math.max(0, codeAllowance - taperReduction);
+  const taxCodeAddedIncome = taxCode.isKCode ? -taxCode.allowance : 0;
   const untaxedEmploymentIncome = taxCode.isNoTax ? totalEmploymentIncome : 0;
 
   if (taxCode.isNoTax) {
