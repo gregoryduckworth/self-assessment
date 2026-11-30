@@ -44,11 +44,14 @@ export function saveState(storage: Storage | null, state: SavedState): boolean {
   }
 }
 
-export function clearSavedState(storage: Storage | null): void {
+/** Returns false if the browser refused to remove the saved copy. */
+export function clearSavedState(storage: Storage | null): boolean {
+  if (!storage) return true; // Nothing can have been stored.
   try {
-    storage?.removeItem(STORAGE_KEY);
+    storage.removeItem(STORAGE_KEY);
+    return true;
   } catch {
-    // Nothing stored that we can reach, so nothing to clear.
+    return false;
   }
 }
 

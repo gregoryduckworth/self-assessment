@@ -1,8 +1,12 @@
-import { useState, useMemo } from "react";
+import { useCallback, useState, useMemo } from "react";
 import { Calculator } from "lucide-react";
 import type { SelfAssessmentInputs, TaxYear } from "./types/tax";
 import { DEFAULT_INPUTS, DEFAULT_SECTIONS } from "./data/defaults";
-import { browserStorage, loadState } from "./utils/savedState";
+import {
+  browserStorage,
+  loadState,
+  type SavedState,
+} from "./utils/savedState";
 import { calculateTax } from "./utils/taxCalculator";
 import { TAX_RATES_BY_YEAR, TAX_YEARS } from "./data/rates";
 import { formatTaxYear } from "./utils/format";
@@ -37,13 +41,20 @@ export default function App() {
 
   // Every change is saved in this browser so it survives a reload.
   const savedState = useMemo(() => ({ inputs, enabled }), [inputs, enabled]);
-  const autosave = useAutosave(savedState, initialSaved);
+  const replaceForm = useCallback((next: SavedState) => {
+    setInputs(next.inputs);
+    setEnabled(next.enabled);
+  }, []);
+  const autosave = useAutosave({
+    state: savedState,
+    initialSaved,
+    onReplace: replaceForm,
+  });
 
   const clearSaved = () => {
-    if (!window.confirm("Clear your saved details and start again?")) return;
-    autosave.clear();
-    setInputs(DEFAULT_INPUTS);
-    setEnabled(DEFAULT_SECTIONS);
+    if (window.confirm("Clear your saved details and start again?")) {
+      autosave.clear();
+    }
   };
 
   const toggleSection = (key: keyof typeof enabled) =>
@@ -97,7 +108,11 @@ export default function App() {
             </p>
           </div>
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-            <SaveControls status={autosave.status} onClear={clearSaved} />
+            <SaveControls
+              status={autosave.status}
+              canClear={autosave.hasSavedCopy}
+              onClear={clearSaved}
+            />
             <ThemeToggle />
             <label htmlFor="tax-year" className="sr-only">
               Tax year
