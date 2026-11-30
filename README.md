@@ -30,6 +30,28 @@ By default the app is built to be served from `/`. To serve it from a subpath, s
 BASE_PATH=/self-assessment/ npm run build
 ```
 
+## Tests
+
+```sh
+npm test            # run once
+npm run test:watch  # re-run on change
+```
+
+The deploy workflow runs the tests before building, so a failing test stops a deploy.
+
+## Tax rates
+
+Each tax year's rates live in their own file in `src/data/rates/`, with a link to the GOV.UK source
+at the top. To add a year:
+
+1. Add it to `TaxYear` in `src/types/tax.ts`.
+2. Copy the latest file in `src/data/rates/`, rename it, and update every figure against GOV.UK.
+3. Register it in `src/data/rates/index.ts`.
+
+The build fails if a year has no rates table, a table is missing a field, or a table is registered
+under the wrong year. The tests catch figures that are well-typed but wrong, such as a rate entered as
+`10.75` instead of `0.1075`.
+
 ## Deployment (GitHub Pages)
 
 `.github/workflows/deploy.yml` builds the app with `BASE_PATH=/self-assessment/` and deploys it to

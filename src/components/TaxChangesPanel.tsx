@@ -1,6 +1,6 @@
 import { TrendingDown, TrendingUp, Minus } from "lucide-react";
 import type { TaxRates } from "../types/tax";
-import { formatTaxYear } from "../data/taxRates";
+import { formatTaxYear } from "../utils/format";
 
 const IMPACT_LABEL = {
   positive: "Positive change",

@@ -1,6 +1,6 @@
 import { CurrencyInput } from "./CurrencyInput";
 import type { OtherIncome, TaxRates } from "../types/tax";
-import { formatTaxYear } from "../data/taxRates";
+import { formatTaxYear } from "../utils/format";
 
 interface Props {
   value: OtherIncome;

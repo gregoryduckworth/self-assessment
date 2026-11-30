@@ -2,11 +2,8 @@ import { useState, useMemo } from "react";
 import { Calculator } from "lucide-react";
 import type { SelfAssessmentInputs, TaxYear } from "./types/tax";
 import { calculateTax } from "./utils/taxCalculator";
-import {
-  TAX_RATES_BY_YEAR,
-  TAX_YEARS,
-  formatTaxYear,
-} from "./data/taxRates";
+import { TAX_RATES_BY_YEAR, TAX_YEARS } from "./data/rates";
+import { formatTaxYear } from "./utils/format";
 
 import { Section } from "./components/Section";
 import { TaxCodeInput } from "./components/TaxCodeInput";
