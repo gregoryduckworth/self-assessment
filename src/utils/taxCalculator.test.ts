@@ -69,6 +69,14 @@ function higherRateSaver(taxYear: TaxYear): SelfAssessmentInputs {
   return inputs;
 }
 
+/** A 2025-26 salary with the given PAYE tax code. */
+function salaryWithCode(grossSalary: number, code: string): SelfAssessmentInputs {
+  const inputs = makeInputs();
+  inputs.employment.grossSalary = grossSalary;
+  inputs.taxCode.code = code;
+  return inputs;
+}
+
 describe("calculateTax", () => {
   describe("income tax on a £60k salary with savings and dividends", () => {
     it.each(["2024-25", "2025-26", "2026-27"] as const)(
@@ -117,6 +125,74 @@ describe("calculateTax", () => {
     expect(result.dividendBands.map((band) => band.name)).toEqual([
       "Dividend Higher Rate (35.75%)",
     ]);
+  });
+
+  describe("tax code", () => {
+    it.each([
+      // £27,430 taxable at 20%
+      { code: "1257L", tax: 5486 },
+      // £29,000 taxable at 20%
+      { code: "1100L", tax: 5800 },
+      // £45,000 taxable: £37,700 at 20% + £7,300 at 40%
+      { code: "K500", tax: 10460 },
+      // £40,000 taxable: £37,700 at 20% + £2,300 at 40%
+      { code: "BR", tax: 8460 },
+      { code: "0T", tax: 8460 },
+      // Blank or unrecognised codes fall back to the standard £12,570
+      { code: "", tax: 5486 },
+      { code: "XYZ", tax: 5486 },
+      // NT: the employment income is not taxed
+      { code: "NT", tax: 0 },
+    ])(
+      "charges £$tax income tax on a £40k salary with code '$code'",
+      ({ code, tax }) => {
+        const result = calculateTax(salaryWithCode(40000, code));
+
+        expect(result.incomeTaxNonSavings).toBeCloseTo(tax, 2);
+      },
+    );
+
+    it("keeps the basic rate band at £37,700 when the code's allowance differs", () => {
+      const result = calculateTax(salaryWithCode(60000, "1100L"));
+
+      // £49,000 taxable: £37,700 at 20% + £11,300 at 40%
+      expect(result.incomeTaxNonSavings).toBeCloseTo(12060, 2);
+    });
+
+    it.each([
+      { code: "1257L", allowance: 7570 },
+      { code: "1100L", allowance: 6000 },
+    ])(
+      "tapers the $code allowance by £1 for every £2 over £100,000",
+      ({ code, allowance }) => {
+        const result = calculateTax(salaryWithCode(110000, code));
+
+        expect(result.personalAllowance).toBe(allowance);
+      },
+    );
+
+    it("starts the additional rate at £125,140 of taxable income once the allowance is gone", () => {
+      const result = calculateTax(salaryWithCode(150000, "1257L"));
+
+      // £37,700 at 20% + £87,440 at 40% + £24,860 at 45%
+      expect(result.incomeTaxNonSavings).toBeCloseTo(53703, 2);
+    });
+
+    it("warns when the code isn't recognised", () => {
+      const result = calculateTax(salaryWithCode(40000, "XYZ"));
+
+      expect(result.warnings).toContain(
+        `Tax code "XYZ" wasn't recognised, so the standard £12,570 Personal Allowance is used.`,
+      );
+    });
+
+    it("warns that Scottish rates aren't modelled for an S code", () => {
+      const result = calculateTax(salaryWithCode(40000, "S1257L"));
+
+      expect(result.warnings).toContain(
+        "Scottish income tax rates aren't modelled yet, so rest-of-UK rates are used.",
+      );
+    });
   });
 
   describe("UK property income", () => {

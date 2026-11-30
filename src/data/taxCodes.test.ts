@@ -12,6 +12,14 @@ describe("parseTaxCode", () => {
     expect(parseTaxCode(code).allowance).toBe(allowance);
   });
 
+  it.each(["", "XYZ", "12A"])("does not recognise '%s' as a tax code", (code) => {
+    expect(parseTaxCode(code).isRecognised).toBe(false);
+  });
+
+  it("marks NT as a no-tax code", () => {
+    expect(parseTaxCode("NT").isNoTax).toBe(true);
+  });
+
   it("recognises a Scottish code", () => {
     expect(parseTaxCode("S1257L").isScottish).toBe(true);
   });
