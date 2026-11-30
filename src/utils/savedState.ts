@@ -13,6 +13,12 @@ export interface SavedState {
   enabled: EnabledSections;
 }
 
+/** A fresh form: what the app shows when nothing has been saved. */
+export const DEFAULT_STATE: SavedState = {
+  inputs: DEFAULT_INPUTS,
+  enabled: DEFAULT_SECTIONS,
+};
+
 /** localStorage, or null where the browser blocks it (e.g. privacy mode). */
 export function browserStorage(): Storage | null {
   try {
