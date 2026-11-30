@@ -13,42 +13,42 @@ export function EmploymentSection({ value, onChange }: Props) {
   ) => onChange({ ...value, [k]: v });
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-5">
       <CurrencyInput
-        label="Taxable Pay From P60"
+        label="Taxable pay from your P60"
         value={value.grossSalary}
         onChange={(v) => set("grossSalary", v)}
-        help="Use the taxable pay figure shown on your P60 (this is already after salary sacrifice)."
+        help="This is already after any salary sacrifice."
       />
       <CurrencyInput
-        label="Tax Paid at Source (PAYE)"
+        label="Tax taken through PAYE"
         value={value.taxPaidAtSource}
         onChange={(v) => set("taxPaidAtSource", v)}
-        help="Total income tax already deducted by your employer — shown on your P60 or P45"
+        help="Income tax your employer deducted, from your P60 or P45."
       />
       <CurrencyInput
-        label="Benefits in Kind"
+        label="Benefits in kind"
         value={value.benefitsInKind}
         onChange={(v) => set("benefitsInKind", v)}
-        help="Company car, private medical insurance, etc. (P11D value)"
+        help="Such as a company car or medical insurance, from your P11D."
       />
       <CurrencyInput
-        label="Employee Pension Contribution"
+        label="Your workplace pension contributions"
         value={value.employeePensionContribution}
         onChange={(v) => set("employeePensionContribution", v)}
-        help="Your personal contributions to occupational/workplace pension (not relief-at-source)"
+        help="Leave out relief at source schemes; add those under reliefs."
       />
       <CurrencyInput
-        label="Employer Pension Contribution"
+        label="Employer pension contributions"
         value={value.employerPensionContribution}
         onChange={(v) => set("employerPensionContribution", v)}
-        help="Employer contributions (for information only, not included in your taxable income)"
+        help="For your records. These aren't taxed as your income."
       />
       <CurrencyInput
-        label="Allowable Employment Expenses"
+        label="Employment expenses"
         value={value.expenses}
         onChange={(v) => set("expenses", v)}
-        help="Expenses wholly, exclusively and necessarily incurred in performing your duties (e.g. professional subscriptions, mileage over 45p/mile rate)"
+        help="Costs you had to pay to do your job, such as professional subscriptions or business mileage."
       />
     </div>
   );

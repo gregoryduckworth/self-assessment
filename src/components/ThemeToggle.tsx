@@ -14,7 +14,7 @@ export function ThemeToggle() {
     <div
       role="radiogroup"
       aria-label="Colour theme"
-      className="inline-flex rounded-md border border-gray-300 bg-white p-0.5 dark:border-gray-700 dark:bg-gray-900"
+      className="inline-flex rounded-md border border-rule bg-sheet p-0.5"
     >
       {OPTIONS.map(({ value, label, Icon }) => {
         const selected = preference === value;
@@ -27,13 +27,11 @@ export function ThemeToggle() {
             aria-label={label}
             title={label}
             onClick={() => setPreference(value)}
-            className={`rounded p-1.5 transition focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 ${
-              selected
-                ? "bg-blue-600 text-white"
-                : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-100"
+            className={`rounded p-2 transition-colors ${
+              selected ? "bg-tint text-accent" : "text-muted hover:text-ink"
             }`}
           >
-            <Icon size={16} aria-hidden="true" />
+            <Icon size={18} aria-hidden="true" />
           </button>
         );
       })}

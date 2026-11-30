@@ -1,3 +1,4 @@
+import { Checkbox } from "./Checkbox";
 import { CurrencyInput } from "./CurrencyInput";
 import type { Deductions, MarriageAllowanceClaim } from "../types/tax";
 
@@ -24,77 +25,70 @@ export function DeductionsSection({
     onChange({ ...value, [k]: v });
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div className="space-y-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-5">
         <CurrencyInput
-          label="Gift Aid Donations (net)"
+          label="Gift Aid donations"
           value={value.giftAidDonations}
           onChange={(v) => set("giftAidDonations", v)}
-          help="Amount you actually paid to charity under Gift Aid. The government tops up by 25%. Higher/additional rate taxpayers can claim extra relief."
+          help="What you actually gave. Charities claim 25% on top, and higher-rate taxpayers get extra relief."
         />
         <CurrencyInput
-          label="Personal Pension Contributions (relief at source)"
+          label="Personal pension contributions"
           value={value.pensionContributionsRelief}
           onChange={(v) => set("pensionContributionsRelief", v)}
-          help="Net contributions to personal/SIPP pensions (not workplace). HMRC reclaims 20% basic rate relief. Higher rate taxpayers claim additional 20% here."
+          help="What you paid into a personal pension or SIPP (relief at source). Higher-rate taxpayers get extra relief."
         />
         <CurrencyInput
-          label="Trading Loss Relief"
+          label="Trading losses"
           value={value.tradingLossRelief}
           onChange={(v) => set("tradingLossRelief", v)}
-          help="Self-employment losses carried forward or set against other income"
+          help="Self-employment losses carried forward or set against other income."
         />
-        <fieldset className="flex flex-col gap-2">
-          <legend className="text-sm font-medium text-gray-700 dark:text-gray-200">
-            Marriage Allowance (£{marriageAllowance.toLocaleString()})
-          </legend>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
-            A partner earning under the Personal Allowance can transfer £
-            {marriageAllowance.toLocaleString()} of it to a basic-rate taxpayer,
-            cutting the receiver's tax by £
-            {(marriageAllowance * 0.2).toFixed(0)}. An M or N tax code overrides
-            this choice.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {MARRIAGE_ALLOWANCE_OPTIONS.map(({ claim, label }) => (
-              <button
-                key={claim}
-                type="button"
-                aria-pressed={value.marriageAllowance === claim}
-                onClick={() => set("marriageAllowance", claim)}
-                className={`px-3 py-1.5 rounded-md text-sm font-medium transition ${
-                  value.marriageAllowance === claim
-                    ? "bg-blue-600 text-white"
-                    : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </fieldset>
       </div>
 
-      <div className="flex items-start gap-3 p-3 bg-gray-50 dark:bg-gray-950 rounded-lg">
-        <input
-          type="checkbox"
-          id="blindPersons"
-          checked={value.blindPersonsAllowance}
-          onChange={(e) => set("blindPersonsAllowance", e.target.checked)}
-          className="w-4 h-4 mt-0.5 rounded-sm border-gray-300 dark:border-gray-700 text-blue-600 dark:text-blue-400"
-        />
-        <div>
-          <label
-            htmlFor="blindPersons"
-            className="text-sm font-medium text-gray-700 dark:text-gray-200 cursor-pointer"
-          >
-            Blind Person's Allowance (£{blindPersonsAllowance.toLocaleString()})
-          </label>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-            Available if you are registered blind or severely sight-impaired.
-            Adds to your personal allowance.
-          </p>
+      <fieldset className="border-t border-rule pt-5">
+        <legend className="float-left font-bold">
+          Marriage Allowance (£{marriageAllowance.toLocaleString()})
+        </legend>
+        <p className="clear-left pt-1 text-sm text-muted">
+          A partner earning less than the Personal Allowance can transfer £
+          {marriageAllowance.toLocaleString()} of it to a basic-rate taxpayer,
+          cutting their tax by £{(marriageAllowance * 0.2).toFixed(0)}. An M or
+          N tax code overrides this choice.
+        </p>
+        <div className="mt-3 inline-flex flex-wrap rounded-md border border-rule p-0.5">
+          {MARRIAGE_ALLOWANCE_OPTIONS.map(({ claim, label }) => {
+            const selected = value.marriageAllowance === claim;
+            return (
+              <label
+                key={claim}
+                className={`cursor-pointer rounded px-3 py-1.5 text-sm font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${
+                  selected ? "bg-tint text-accent" : "text-muted hover:text-ink"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="marriage-allowance"
+                  value={claim}
+                  checked={selected}
+                  onChange={() => set("marriageAllowance", claim)}
+                  className="sr-only"
+                />
+                {label}
+              </label>
+            );
+          })}
         </div>
+      </fieldset>
+
+      <div className="border-t border-rule pt-5">
+        <Checkbox
+          label={`Blind Person's Allowance (£${blindPersonsAllowance.toLocaleString()})`}
+          checked={value.blindPersonsAllowance}
+          onChange={(v) => set("blindPersonsAllowance", v)}
+          hint="If you're registered blind or severely sight impaired. It's added to your Personal Allowance."
+        />
       </div>
     </div>
   );

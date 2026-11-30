@@ -1,3 +1,4 @@
+import { Checkbox } from "./Checkbox";
 import type { StudentLoan, TaxRates } from "../types/tax";
 import { formatRate } from "../utils/format";
 
@@ -14,29 +15,29 @@ const plans: { key: PlanKey; label: string; detail: string }[] = [
     key: "hasPlan1",
     label: "Plan 1",
     detail:
-      "England or Wales courses started before September 2012, or any Northern Ireland loan",
+      "England or Wales courses started before September 2012, or any Northern Ireland loan.",
   },
   {
     key: "hasPlan2",
     label: "Plan 2",
     detail:
-      "England courses started September 2012 – July 2023, or Wales courses from September 2012",
+      "England courses started September 2012 to July 2023, or Wales courses from September 2012.",
   },
   {
     key: "hasPlan4",
     label: "Plan 4",
-    detail: "Scottish student loans (SAAS)",
+    detail: "Scottish student loans (SAAS).",
   },
   {
     key: "hasPlan5",
     label: "Plan 5",
     detail:
-      "England courses started from August 2023 (repayments began April 2026)",
+      "England courses started from August 2023. Repayments began in April 2026.",
   },
   {
     key: "hasPostgraduate",
-    label: "Postgraduate Loan",
-    detail: "Master's or Doctoral loans (England or Wales)",
+    label: "Postgraduate loan",
+    detail: "Master's or doctoral loans (England or Wales).",
   },
 ];
 
@@ -55,34 +56,30 @@ export function StudentLoanSection({ value, onChange, rates }: Props) {
   };
 
   return (
-    <div className="space-y-3">
-      <p className="text-xs text-gray-500 dark:text-gray-400">
-        Student loan repayments are collected through Self Assessment for
-        self-employed income. Select all plans that apply to you.
-      </p>
+    <fieldset className="space-y-4">
+      <legend className="text-sm text-muted">
+        Self Assessment collects student loan repayments on self-employed
+        income. Choose every plan you have.
+      </legend>
       {plans.map((plan) => {
         const { threshold, rate } = terms[plan.key];
         return (
-          <div key={plan.key} className="flex items-start gap-3">
-            <input
-              type="checkbox"
-              id={plan.key}
-              checked={value[plan.key]}
-              onChange={(e) => set(plan.key, e.target.checked)}
-              className="w-4 h-4 mt-0.5 rounded-sm border-gray-300 dark:border-gray-700 text-blue-600 dark:text-blue-400"
-            />
-            <label htmlFor={plan.key} className="cursor-pointer">
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-200">
+          <Checkbox
+            key={plan.key}
+            label={
+              <>
                 {plan.label}
-              </span>
-              <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">
-                {formatRate(rate)} above £{threshold.toLocaleString()}
-              </span>
-              <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{plan.detail}</p>
-            </label>
-          </div>
+                <span className="figures ml-2 font-normal text-muted">
+                  {formatRate(rate)} of income over £{threshold.toLocaleString()}
+                </span>
+              </>
+            }
+            checked={value[plan.key]}
+            onChange={(v) => set(plan.key, v)}
+            hint={plan.detail}
+          />
         );
       })}
-    </div>
+    </fieldset>
   );
 }

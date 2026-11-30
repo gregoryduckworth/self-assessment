@@ -19,11 +19,11 @@ export function SaveControls({ status, canClear, onClear }: Props) {
   const error = ERRORS[status];
 
   return (
-    <div className="flex items-center gap-2">
-      <p role="status" className="text-xs">
+    <div className="flex items-center gap-2 text-sm">
+      <p role="status">
         {status === "saved" && (
           <span
-            className="inline-flex items-center gap-1 text-gray-500 dark:text-gray-400"
+            className="inline-flex items-center gap-1 text-muted"
             title="Your details are saved automatically in this browser"
           >
             <Check size={14} aria-hidden="true" />
@@ -32,14 +32,14 @@ export function SaveControls({ status, canClear, onClear }: Props) {
         )}
         {status === "unavailable" && (
           <span
-            className="text-gray-500 dark:text-gray-400"
+            className="text-muted"
             title="This browser blocks local storage, so your details aren't saved"
           >
             Not saved<span className="hidden sm:inline"> – storage is blocked</span>
           </span>
         )}
         {error && (
-          <span className="text-red-600 dark:text-red-400">{error}</span>
+          <span className="text-caution">{error}</span>
         )}
       </p>
       {canClear && (
@@ -47,10 +47,10 @@ export function SaveControls({ status, canClear, onClear }: Props) {
           type="button"
           onClick={onClear}
           title="Clear saved data and start again"
-          aria-label="Clear saved data and start again"
-          className="rounded-md border border-gray-300 bg-white p-1.5 text-gray-500 transition hover:text-red-600 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:hover:text-red-400"
+          className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-muted transition-colors hover:bg-well hover:text-ink"
         >
-          <Trash2 size={16} aria-hidden="true" />
+          <Trash2 size={14} aria-hidden="true" />
+          Start again
         </button>
       )}
     </div>
