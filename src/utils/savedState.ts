@@ -70,7 +70,7 @@ export function loadState(storage: Storage | null): SavedState | null {
   if (!isRecord(parsed)) return null;
 
   const inputs = mergeKnown(DEFAULT_INPUTS, parsed.inputs);
-  if (!(inputs.taxYear in TAX_RATES_BY_YEAR)) {
+  if (!Object.hasOwn(TAX_RATES_BY_YEAR, inputs.taxYear)) {
     inputs.taxYear = DEFAULT_INPUTS.taxYear;
   }
   return { inputs, enabled: mergeKnown(DEFAULT_SECTIONS, parsed.enabled) };

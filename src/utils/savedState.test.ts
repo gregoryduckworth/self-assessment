@@ -99,13 +99,16 @@ describe("saved state", () => {
     expect(loadState(storage)?.inputs.employment.grossSalary).toBe(0);
   });
 
-  it("falls back to the default tax year when the saved one isn't supported", () => {
-    const storage = memoryStorage({
-      [STORAGE_KEY]: JSON.stringify({ inputs: { taxYear: "2019-20" } }),
-    });
+  it.each(["2019-20", "toString", "constructor"])(
+    "falls back to the default tax year when the saved one is '%s'",
+    (taxYear) => {
+      const storage = memoryStorage({
+        [STORAGE_KEY]: JSON.stringify({ inputs: { taxYear } }),
+      });
 
-    expect(loadState(storage)?.inputs.taxYear).toBe(DEFAULT_INPUTS.taxYear);
-  });
+      expect(loadState(storage)?.inputs.taxYear).toBe(DEFAULT_INPUTS.taxYear);
+    },
+  );
 
   it("ignores fields the app no longer has", () => {
     const storage = memoryStorage({
