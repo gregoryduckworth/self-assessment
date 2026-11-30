@@ -7,35 +7,7 @@ import {
   saveState,
   type SavedState,
 } from "./savedState";
-
-/** A minimal in-memory stand-in for the browser's localStorage. */
-function memoryStorage(initial: Record<string, string> = {}): Storage {
-  const items = new Map(Object.entries(initial));
-  return {
-    get length() {
-      return items.size;
-    },
-    clear: () => items.clear(),
-    getItem: (key) => items.get(key) ?? null,
-    key: (index) => [...items.keys()][index] ?? null,
-    removeItem: (key) => {
-      items.delete(key);
-    },
-    setItem: (key, value) => {
-      items.set(key, String(value));
-    },
-  };
-}
-
-/** Storage that refuses every write, like a full or blocked localStorage. */
-function failingStorage(): Storage {
-  return {
-    ...memoryStorage(),
-    setItem: () => {
-      throw new DOMException("Quota exceeded", "QuotaExceededError");
-    },
-  };
-}
+import { failingStorage, memoryStorage } from "../test/storage";
 
 function exampleState(): SavedState {
   const state = structuredClone({

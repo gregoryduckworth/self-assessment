@@ -3,12 +3,21 @@ import type { AutosaveStatus } from "../hooks/useAutosave";
 
 interface Props {
   status: AutosaveStatus;
+  /** Whether a saved copy exists that can be cleared. */
+  canClear: boolean;
   /** Clears the saved copy and resets the form. */
   onClear: () => void;
 }
 
+const ERRORS: Partial<Record<AutosaveStatus, string>> = {
+  failed: "Couldn't save your latest changes",
+  clearFailed: "Couldn't clear saved data",
+};
+
 /** Shows whether the form is saved in this browser, with a way to clear it. */
-export function SaveControls({ status, onClear }: Props) {
+export function SaveControls({ status, canClear, onClear }: Props) {
+  const error = ERRORS[status];
+
   return (
     <div className="flex items-center gap-2">
       <p role="status" className="text-xs">
@@ -21,13 +30,19 @@ export function SaveControls({ status, onClear }: Props) {
             Saved<span className="hidden sm:inline"> in this browser</span>
           </span>
         )}
-        {status === "failed" && (
-          <span className="text-red-600 dark:text-red-400">
-            Couldn't save – browser storage is blocked or full
+        {status === "unavailable" && (
+          <span
+            className="text-gray-500 dark:text-gray-400"
+            title="This browser blocks local storage, so your details aren't saved"
+          >
+            Not saved<span className="hidden sm:inline"> – storage is blocked</span>
           </span>
         )}
+        {error && (
+          <span className="text-red-600 dark:text-red-400">{error}</span>
+        )}
       </p>
-      {status === "saved" && (
+      {canClear && (
         <button
           type="button"
           onClick={onClear}
