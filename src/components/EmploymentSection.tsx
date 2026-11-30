@@ -36,7 +36,7 @@ export function EmploymentSection({ value, onChange }: Props) {
         label="Your workplace pension contributions"
         value={value.employeePensionContribution}
         onChange={(v) => set("employeePensionContribution", v)}
-        help="Leave out relief at source schemes; add those under reliefs."
+        help="For your records: your P60 pay is already after these. Add relief at source schemes under reliefs instead."
       />
       <CurrencyInput
         label="Employer pension contributions"

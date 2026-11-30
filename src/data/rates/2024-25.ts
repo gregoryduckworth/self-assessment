@@ -38,7 +38,7 @@ export const RATES_2024_25 = {
   studentLoanPlan1Threshold: 24990,
   studentLoanPlan2Threshold: 27295,
   studentLoanPlan4Threshold: 31395,
-  studentLoanPlan5Threshold: 25000,
+  studentLoanPlan5Threshold: null, // Plan 5 repayments start in April 2026
   studentLoanPostgradThreshold: 21000,
   studentLoanRate: 0.09,
   studentLoanPostgradRate: 0.06,

@@ -55,6 +55,7 @@ function makeInputs(taxYear: TaxYear = "2025-26"): SelfAssessmentInputs {
       hasPlan4: false,
       hasPlan5: false,
       hasPostgraduate: false,
+      paidThroughPayroll: 0,
     },
     higherRateThresholdScotland: false,
   };
@@ -74,6 +75,30 @@ function salaryWithCode(grossSalary: number, code: string): SelfAssessmentInputs
   const inputs = makeInputs();
   inputs.employment.grossSalary = grossSalary;
   inputs.taxCode.code = code;
+  return inputs;
+}
+
+/** £110,000 salary and £8,000 paid into a SIPP (£10,000 gross). */
+function salaryWithSipp(): SelfAssessmentInputs {
+  const inputs = salaryWithCode(110000, "1257L");
+  inputs.deductions.pensionContributionsRelief = 8000;
+  return inputs;
+}
+
+/** £20,000 self-employed profit with £5,000 of losses. */
+function profitWithLoss(): SelfAssessmentInputs {
+  const inputs = makeInputs();
+  inputs.selfEmployment.turnover = 20000;
+  inputs.deductions.tradingLossRelief = 5000;
+  return inputs;
+}
+
+/** 2025-26 Plan 1 and Plan 2 on £50,000 of self-employed profit. */
+function twoPlans(): SelfAssessmentInputs {
+  const inputs = makeInputs();
+  inputs.selfEmployment.turnover = 50000;
+  inputs.studentLoan.hasPlan1 = true;
+  inputs.studentLoan.hasPlan2 = true;
   return inputs;
 }
 
@@ -383,6 +408,221 @@ describe("calculateTax", () => {
         (40000 - 29385) * 0.09,
         2,
       );
+    });
+  });
+  describe("allowances left over after non-savings income", () => {
+    it("lets the Personal Allowance and starting rate cover £15,000 of interest", () => {
+      const inputs = makeInputs();
+      inputs.savings.bankInterest = 15000;
+
+      const result = calculateTax(inputs);
+
+      // £12,570 allowance, then £2,430 within the £5,000 starting rate
+      expect(result.incomeTaxSavings).toBe(0);
+    });
+
+    it("sets the unused Personal Allowance against dividends", () => {
+      const inputs = makeInputs();
+      inputs.savings.ukDividends = 20000;
+
+      const result = calculateTax(inputs);
+
+      // £20,000 - £12,570 allowance - £500 Dividend Allowance = £6,930 at 8.75%
+      expect(result.incomeTaxDividends).toBeCloseTo(606.375, 2);
+    });
+  });
+
+  describe("income taxed at 0% still uses up the bands", () => {
+    it("fills the basic rate band with interest covered by the savings allowance", () => {
+      const inputs = makeInputs();
+      inputs.employment.grossSalary = 49270;
+      inputs.savings.bankInterest = 1000;
+      inputs.savings.ukDividends = 10000;
+
+      const result = calculateTax(inputs);
+
+      // £36,700 of pay, then £500 PSA at 0% and £500 at 20% use the last
+      // £1,000 of the basic band, so taxable dividends are all higher rate.
+      expect(result.incomeTaxDividends).toBeCloseTo(9500 * 0.3375, 2);
+    });
+
+    it("fills the basic rate band with dividends covered by the Dividend Allowance", () => {
+      const inputs = makeInputs();
+      inputs.employment.grossSalary = 49570; // £37,000 taxable
+      inputs.savings.ukDividends = 1000;
+
+      const result = calculateTax(inputs);
+
+      // £500 allowance uses £37,000–£37,500; then £200 at 8.75%, £300 at 33.75%
+      expect(result.incomeTaxDividends).toBeCloseTo(200 * 0.0875 + 300 * 0.3375, 2);
+    });
+  });
+
+  describe("Personal Allowance taper", () => {
+    it("keeps the full allowance when pension contributions bring adjusted net income to £100,000", () => {
+      const result = calculateTax(salaryWithSipp());
+
+      expect(result.personalAllowance).toBe(12570);
+    });
+
+    it("gives a 40% marginal rate when pension contributions avoid the taper", () => {
+      const result = calculateTax(salaryWithSipp());
+
+      expect(result.marginalRate).toBeCloseTo(0.4, 10);
+    });
+
+    it("tapers on income after Gift Aid", () => {
+      const inputs = salaryWithCode(110000, "1257L");
+      inputs.deductions.giftAidDonations = 4000; // £5,000 gross
+
+      const result = calculateTax(inputs);
+
+      // Adjusted net income £105,000: £2,500 of allowance lost
+      expect(result.personalAllowance).toBe(10070);
+    });
+  });
+
+  describe("pension contributions and Gift Aid", () => {
+    it("gives no extra relief for workplace pension already taken off P60 pay", () => {
+      const inputs = salaryWithCode(60000, "1257L");
+      inputs.employment.employeePensionContribution = 5000;
+
+      const result = calculateTax(inputs);
+
+      // £47,430 taxable: £37,700 at 20% + £9,730 at 40%, as with no pension
+      expect(result.incomeTaxNonSavings).toBeCloseTo(11432, 2);
+    });
+
+    it("extends the bands by personal pension contributions grossed up", () => {
+      const inputs = salaryWithCode(60000, "1257L");
+      inputs.deductions.pensionContributionsRelief = 4000; // £5,000 gross
+
+      const result = calculateTax(inputs);
+
+      // £42,700 at 20% + £4,730 at 40%
+      expect(result.incomeTaxNonSavings).toBeCloseTo(10432, 2);
+    });
+
+    it("reports Gift Aid grossed up as the band extension", () => {
+      const inputs = salaryWithCode(60000, "1257L");
+      inputs.deductions.giftAidDonations = 800;
+
+      const result = calculateTax(inputs);
+
+      expect(result.bandExtension).toBeCloseTo(1000, 2);
+    });
+
+    it("raises the additional rate threshold by Gift Aid grossed up", () => {
+      const inputs = salaryWithCode(200000, "1257L");
+      inputs.deductions.giftAidDonations = 16000; // £20,000 gross
+
+      const result = calculateTax(inputs);
+
+      // £57,700 at 20% + £87,440 at 40% + £54,860 at 45%
+      expect(result.incomeTaxNonSavings).toBeCloseTo(71203, 2);
+    });
+  });
+
+  describe("trading losses", () => {
+    it("takes losses off self-employed profit for income tax", () => {
+      const result = calculateTax(profitWithLoss());
+
+      // £15,000 - £12,570 = £2,430 at 20%
+      expect(result.incomeTaxNonSavings).toBeCloseTo(486, 2);
+    });
+
+    it("takes losses off self-employed profit for Class 4 NI", () => {
+      const result = calculateTax(profitWithLoss());
+
+      expect(result.class4NI).toBeCloseTo((15000 - 12570) * 0.06, 2);
+    });
+
+    it("sets losses beyond the profit against other income", () => {
+      const inputs = salaryWithCode(30000, "1257L");
+      inputs.deductions.tradingLossRelief = 5000;
+
+      const result = calculateTax(inputs);
+
+      // £30,000 - £5,000 - £12,570 = £12,430 at 20%
+      expect(result.incomeTaxNonSavings).toBeCloseTo(2486, 2);
+    });
+
+    it("caps losses against other income at 25% of income when that's over £50,000", () => {
+      const inputs = salaryWithCode(300000, "1257L");
+      inputs.deductions.tradingLossRelief = 100000;
+
+      const result = calculateTax(inputs);
+
+      expect(result.tradingLossRelief).toBe(75000);
+    });
+  });
+
+  describe("student loans", () => {
+    it("charges 9% once, over the lowest threshold, for two undergraduate plans", () => {
+      const result = calculateTax(twoPlans());
+
+      expect(result.studentLoanRepayments.total).toBeCloseTo(
+        (50000 - 26065) * 0.09,
+        2,
+      );
+    });
+
+    it("puts income above the Plan 2 threshold towards Plan 2", () => {
+      const result = calculateTax(twoPlans());
+
+      expect(result.studentLoanRepayments.plan2).toBeCloseTo(
+        (50000 - 28470) * 0.09,
+        2,
+      );
+    });
+
+    it("charges postgraduate loan on top of an undergraduate plan", () => {
+      const inputs = makeInputs();
+      inputs.selfEmployment.turnover = 50000;
+      inputs.studentLoan.hasPlan2 = true;
+      inputs.studentLoan.hasPostgraduate = true;
+
+      const result = calculateTax(inputs);
+
+      expect(result.studentLoanRepayments.total).toBeCloseTo(
+        (50000 - 28470) * 0.09 + (50000 - 21000) * 0.06,
+        2,
+      );
+    });
+
+    it("doesn't collect student loan already taken through payroll", () => {
+      const inputs = salaryWithCode(40000, "1257L");
+      inputs.employment.taxPaidAtSource = 5486;
+      inputs.studentLoan.hasPlan2 = true;
+      inputs.studentLoan.paidThroughPayroll = (40000 - 28470) * 0.09;
+
+      const result = calculateTax(inputs);
+
+      expect(result.taxOwedOrRefunded).toBeCloseTo(0, 2);
+    });
+
+    it("doesn't refund student loan over-deducted through payroll", () => {
+      const inputs = salaryWithCode(40000, "1257L");
+      inputs.studentLoan.hasPlan2 = true;
+      inputs.studentLoan.paidThroughPayroll = 5000;
+
+      const result = calculateTax(inputs);
+
+      expect(result.studentLoanRepayments.dueThroughSelfAssessment).toBe(0);
+    });
+
+    it.each([
+      { year: "2024-25", expected: 0 },
+      { year: "2025-26", expected: 0 },
+      { year: "2026-27", expected: (35000 - 25000) * 0.09 },
+    ] as const)("charges $expected of Plan 5 in $year", ({ year, expected }) => {
+      const inputs = makeInputs(year);
+      inputs.selfEmployment.turnover = 35000;
+      inputs.studentLoan.hasPlan5 = true;
+
+      const result = calculateTax(inputs);
+
+      expect(result.studentLoanRepayments.plan5).toBeCloseTo(expected, 2);
     });
   });
 });

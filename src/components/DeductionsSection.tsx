@@ -43,7 +43,7 @@ export function DeductionsSection({
           label="Trading losses"
           value={value.tradingLossRelief}
           onChange={(v) => set("tradingLossRelief", v)}
-          help="Self-employment losses carried forward or set against other income."
+          help="Self-employment losses to use this year. They come off your self-employed profit first, then your other income."
         />
       </div>
 
