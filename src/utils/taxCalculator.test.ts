@@ -169,6 +169,37 @@ describe("calculateTax", () => {
       expect(result.taxOwedOrRefunded).toBeCloseTo(103.904, 2);
     });
 
+    it("takes the transferred Marriage Allowance off the allowance for an N code", () => {
+      const result = calculateTax(salaryWithCode(40000, "1131N"));
+
+      // £12,570 - £1,260 = £11,310; £28,690 taxable at 20%
+      expect(result.incomeTaxNonSavings).toBeCloseTo(5738, 2);
+    });
+
+    it("reduces tax by £252 for the Marriage Allowance received under an M code", () => {
+      const result = calculateTax(salaryWithCode(40000, "1383M"));
+
+      // £5,486 on the statutory allowance, less 20% of £1,260
+      expect(result.totalIncomeTax).toBeCloseTo(5234, 2);
+    });
+
+    it("gives the Marriage Allowance reduction once when an M code and the toggle both claim it", () => {
+      const inputs = salaryWithCode(40000, "1383M");
+      inputs.deductions.marriageAllowanceTransferred = 1260;
+
+      const result = calculateTax(inputs);
+
+      expect(result.marriageAllowanceSaving).toBeCloseTo(252, 2);
+    });
+
+    it("doesn't suggest a BR code is collecting other tax", () => {
+      const result = calculateTax(salaryWithCode(40000, "BR"));
+
+      expect(result.notes).toContain(
+        "Tax code BR only changes the tax taken through PAYE. Your return uses the standard £12,570 Personal Allowance.",
+      );
+    });
+
     it("explains that a non-standard code only affects PAYE", () => {
       const result = calculateTax(salaryWithCode(40000, "1022L"));
 

@@ -156,18 +156,41 @@ export function calculateTax(
   // and the PAYE they caused is in the tax paid figure, so using the code's
   // allowance as well would tax them twice. An NT code is the exception: the
   // employment it applies to is not taxed at all.
+  //
+  // M and N codes carry the Marriage Allowance, which does change the return:
+  // an N code means £1,260 of the allowance was transferred to a partner, and
+  // an M code means it was received, giving a basic-rate tax reduction below.
   const taxCode = parseTaxCode(inputs.taxCode.code);
-  const personalAllowance = rates.personalAllowance - taperReduction;
+  const upperCode = inputs.taxCode.code.toUpperCase().trim();
+  const marriageAllowanceGiven =
+    taxCode.marriageAllowance === "transferred" ? rates.marriageAllowance : 0;
+  const personalAllowance = Math.max(
+    0,
+    rates.personalAllowance - marriageAllowanceGiven - taperReduction,
+  );
   const untaxedEmploymentIncome = taxCode.isNoTax ? totalEmploymentIncome : 0;
+  const statutoryAllowance = `£${rates.personalAllowance.toLocaleString()}`;
 
   if (taxCode.isNoTax) {
     notes.push(
       "Tax code NT: your employment income is not taxed. Other income uses the standard Personal Allowance.",
     );
-  } else if (taxCode.isRecognised && taxCode.allowance !== rates.personalAllowance) {
-    const upperCode = inputs.taxCode.code.toUpperCase().trim();
+  } else if (taxCode.marriageAllowance === "transferred") {
     notes.push(
-      `Tax code ${upperCode} only changes the tax taken through PAYE. Your return uses the standard £${rates.personalAllowance.toLocaleString()} Personal Allowance, because what the code adjusts for (such as rent or company benefits) is taxed where you enter it.`,
+      `Tax code ${upperCode}: you've transferred £${rates.marriageAllowance.toLocaleString()} of your Personal Allowance to your partner, so your allowance is £${personalAllowance.toLocaleString()}.`,
+    );
+  } else if (taxCode.marriageAllowance === "received") {
+    notes.push(
+      `Tax code ${upperCode}: you receive £${rates.marriageAllowance.toLocaleString()} of your partner's Personal Allowance, which reduces your tax by £${(rates.marriageAllowance * rates.basicRate).toLocaleString()}.`,
+    );
+  } else if (taxCode.isRecognised && taxCode.allowance !== rates.personalAllowance) {
+    // BR, D0, D1 and 0T usually mean a second job or a new starter, not an
+    // HMRC adjustment, so don't suggest the code is collecting other tax.
+    const isAllowanceFreeCode = taxCode.allowance === 0 && !taxCode.isKCode;
+    notes.push(
+      isAllowanceFreeCode
+        ? `Tax code ${upperCode} only changes the tax taken through PAYE. Your return uses the standard ${statutoryAllowance} Personal Allowance.`
+        : `Tax code ${upperCode} only changes the tax taken through PAYE. Your return uses the standard ${statutoryAllowance} Personal Allowance, because what the code adjusts for (such as rent or company benefits) is taxed where you enter it.`,
     );
   } else if (!taxCode.isRecognised && inputs.taxCode.code.trim()) {
     warnings.push(`Tax code "${inputs.taxCode.code}" wasn't recognised.`);
@@ -187,11 +210,13 @@ export function calculateTax(
     );
   }
 
-  // Marriage allowance
-  const marriageAllowanceSaving =
-    inputs.deductions.marriageAllowanceTransferred > 0
-      ? inputs.deductions.marriageAllowanceTransferred * rates.basicRate
-      : 0;
+  // Marriage allowance tax reduction, from an M code or the deductions toggle.
+  // Both describe the same £1,260, so it is only given once.
+  const marriageAllowanceReceived = Math.max(
+    inputs.deductions.marriageAllowanceTransferred,
+    taxCode.marriageAllowance === "received" ? rates.marriageAllowance : 0,
+  );
+  const marriageAllowanceSaving = marriageAllowanceReceived * rates.basicRate;
 
   // Blind person's allowance
   const blindPersonsAllowanceAmount = inputs.deductions.blindPersonsAllowance

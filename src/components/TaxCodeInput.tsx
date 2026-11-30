@@ -114,9 +114,10 @@ export function TaxCodeInput({ value, onChange }: Props) {
           <p className="text-gray-500 dark:text-gray-400">
             Your code only sets how much tax PAYE takes during the year. HMRC
             lowers it to collect tax on things like rent or company benefits,
-            which are taxed here where you enter them, so your return always
-            uses the standard Personal Allowance (reduced if your income is
-            over £100,000).
+            which are taxed here where you enter them, so your return uses the
+            standard Personal Allowance (reduced if your income is over
+            £100,000). The exception is Marriage Allowance: an N code lowers
+            your allowance, and an M code reduces your tax.
           </p>
         </div>
       )}
