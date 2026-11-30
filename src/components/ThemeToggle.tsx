@@ -27,7 +27,7 @@ export function ThemeToggle() {
             aria-label={label}
             title={label}
             onClick={() => setPreference(value)}
-            className={`rounded p-1.5 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+            className={`rounded p-1.5 transition focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 ${
               selected
                 ? "bg-blue-600 text-white"
                 : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-100"

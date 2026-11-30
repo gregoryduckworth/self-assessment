@@ -30,7 +30,7 @@ describe.each(TAX_YEARS)("%s rates", (year) => {
         rates.basicRateLimit,
         rates.personalAllowanceTaperThreshold,
         rates.higherRateLimit,
-      ].sort((a, b) => a - b),
+      ].toSorted((a, b) => a - b),
     );
   });
 

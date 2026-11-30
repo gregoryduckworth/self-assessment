@@ -34,7 +34,7 @@ export function CurrencyInput({
           {help}
         </p>
       )}
-      <div className="relative mt-auto rounded-md shadow-sm">
+      <div className="relative mt-auto rounded-md shadow-xs">
         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
           <span className="text-gray-500 dark:text-gray-400 sm:text-sm">{prefix}</span>
         </div>
@@ -47,7 +47,7 @@ export function CurrencyInput({
           value={value || ""}
           onChange={(e) => onChange(parseFloat(e.target.value) || 0)}
           aria-describedby={help ? helpId : undefined}
-          className="block w-full rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-600 pl-7 pr-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition"
+          className="block w-full rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-600 pl-7 pr-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-hidden transition"
           placeholder="0.00"
           step="0.01"
         />

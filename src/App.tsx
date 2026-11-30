@@ -124,7 +124,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
       {/* Header */}
-      <header className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 shadow-sm">
+      <header className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center gap-3">
           <div className="bg-blue-600 rounded-lg p-2">
             <Calculator size={24} className="text-white" />
@@ -146,7 +146,7 @@ export default function App() {
               id="tax-year"
               value={inputs.taxYear}
               onChange={(e) => set("taxYear", e.target.value as TaxYear)}
-              className="rounded-md border border-gray-300 dark:border-gray-700 px-3 py-1.5 text-sm font-medium bg-white dark:bg-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+              className="rounded-md border border-gray-300 dark:border-gray-700 px-3 py-1.5 text-sm font-medium bg-white dark:bg-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-hidden"
             >
               {TAX_YEARS.map((year) => (
                 <option key={year} value={year}>
@@ -189,7 +189,7 @@ export default function App() {
             {/* Inputs column */}
             <div className="space-y-4">
               {/* Tax code */}
-              <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm p-5">
+              <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xs p-5">
                 <TaxCodeInput
                   value={inputs.taxCode}
                   onChange={(v) => set("taxCode", v)}
@@ -205,7 +205,7 @@ export default function App() {
               </Section>
 
               {/* Section picker */}
-              <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm p-5">
+              <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xs p-5">
                 <p className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">
                   What else applies to you?
                 </p>

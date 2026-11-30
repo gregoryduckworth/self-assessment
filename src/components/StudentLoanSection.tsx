@@ -69,7 +69,7 @@ export function StudentLoanSection({ value, onChange, rates }: Props) {
               id={plan.key}
               checked={value[plan.key]}
               onChange={(e) => set(plan.key, e.target.checked)}
-              className="w-4 h-4 mt-0.5 rounded border-gray-300 dark:border-gray-700 text-blue-600 dark:text-blue-400"
+              className="w-4 h-4 mt-0.5 rounded-sm border-gray-300 dark:border-gray-700 text-blue-600 dark:text-blue-400"
             />
             <label htmlFor={plan.key} className="cursor-pointer">
               <span className="text-sm font-medium text-gray-700 dark:text-gray-200">

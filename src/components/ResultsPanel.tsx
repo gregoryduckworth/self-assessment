@@ -34,7 +34,7 @@ function SummaryRow({
 }) {
   return (
     <div
-      className={`flex justify-between py-1.5 text-sm ${indent ? "pl-4" : ""} ${bold ? "font-semibold" : ""} ${highlight ? "bg-blue-50 dark:bg-blue-950/40 -mx-4 px-4 rounded" : ""}`}
+      className={`flex justify-between py-1.5 text-sm ${indent ? "pl-4" : ""} ${bold ? "font-semibold" : ""} ${highlight ? "bg-blue-50 dark:bg-blue-950/40 -mx-4 px-4 rounded-sm" : ""}`}
     >
       <span className={bold ? "text-gray-900 dark:text-gray-50" : "text-gray-600 dark:text-gray-300"}>{label}</span>
       <span className={bold ? "text-gray-900 dark:text-gray-50" : "text-gray-700 dark:text-gray-200"}>
@@ -124,7 +124,7 @@ export function ResultsPanel({
       </div>
 
       {/* Income breakdown */}
-      <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm p-5">
+      <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xs p-5">
         <h3 className="font-semibold text-gray-800 dark:text-gray-100 mb-3">Income Breakdown</h3>
         <div className="divide-y divide-gray-100 dark:divide-gray-800">
           {result.totalEmploymentIncome > 0 && (
@@ -178,7 +178,7 @@ export function ResultsPanel({
       </div>
 
       {/* Allowances */}
-      <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm p-5">
+      <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xs p-5">
         <h3 className="font-semibold text-gray-800 dark:text-gray-100 mb-3">
           Allowances &amp; Reliefs Applied
         </h3>
@@ -246,7 +246,7 @@ export function ResultsPanel({
       </div>
 
       {/* Tax calculation */}
-      <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm p-5">
+      <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xs p-5">
         <button
           type="button"
           onClick={() => setShowBands(!showBands)}
@@ -327,7 +327,7 @@ export function ResultsPanel({
       </div>
 
       {/* NI */}
-      <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm p-5">
+      <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xs p-5">
         <h3 className="font-semibold text-gray-800 dark:text-gray-100 mb-3">National Insurance</h3>
         <div className="divide-y divide-gray-100 dark:divide-gray-800">
           {result.employeeNI > 0 && (
@@ -358,7 +358,7 @@ export function ResultsPanel({
 
       {/* Student loans */}
       {result.studentLoanRepayments.total > 0 && (
-        <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm p-5">
+        <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xs p-5">
           <h3 className="font-semibold text-gray-800 dark:text-gray-100 mb-3">
             Student Loan Repayments
           </h3>
