@@ -27,6 +27,8 @@ export interface ParsedTaxCode {
   isKCode: boolean;
   /** NT: no tax is taken from the income this code applies to. */
   isNoTax: boolean;
+  /** M: received a partner's Marriage Allowance. N: transferred it to them. */
+  marriageAllowance: "received" | "transferred" | null;
 }
 
 export function parseTaxCode(code: string): ParsedTaxCode {
@@ -37,7 +39,12 @@ export function parseTaxCode(code: string): ParsedTaxCode {
     upper.endsWith("W1") || upper.endsWith("M1") || upper.endsWith("X");
 
   const stripped = upper.replace(/^[SC]/, "").replace(/(W1|M1|X)$/, "");
-  const base = { isNonCumulative, isScottish, isWelsh };
+  const base = {
+    isNonCumulative,
+    isScottish,
+    isWelsh,
+    marriageAllowance: null,
+  };
 
   // K codes: K followed by a number – income to add rather than an allowance
   const kMatch = stripped.match(/^K(\d+)$/);
@@ -63,10 +70,16 @@ export function parseTaxCode(code: string): ParsedTaxCode {
   }
 
   // Standard codes like 1257L, 1000T, etc.
-  const numMatch = stripped.match(/^(\d+)[LMNT]$/);
+  const numMatch = stripped.match(/^(\d+)([LMNT])$/);
   if (numMatch) {
     return {
       ...base,
+      marriageAllowance:
+        numMatch[2] === "M"
+          ? "received"
+          : numMatch[2] === "N"
+            ? "transferred"
+            : null,
       allowance: parseInt(numMatch[1], 10) * 10,
       isRecognised: true,
       isKCode: false,

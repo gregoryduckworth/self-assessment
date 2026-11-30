@@ -1,5 +1,11 @@
 import { CurrencyInput } from "./CurrencyInput";
-import type { Deductions } from "../types/tax";
+import type { Deductions, MarriageAllowanceClaim } from "../types/tax";
+
+const MARRIAGE_ALLOWANCE_OPTIONS: { claim: MarriageAllowanceClaim; label: string }[] = [
+  { claim: "none", label: "Not claimed" },
+  { claim: "transferred", label: "I transferred it" },
+  { claim: "received", label: "I received it" },
+];
 
 interface Props {
   value: Deductions;
@@ -38,40 +44,35 @@ export function DeductionsSection({
           onChange={(v) => set("tradingLossRelief", v)}
           help="Self-employment losses carried forward or set against other income"
         />
-        <div className="flex flex-col gap-2">
-          <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
-            Marriage Allowance — transferred to spouse (£
-            {marriageAllowance.toLocaleString()})
-          </label>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-sm font-medium text-gray-700 dark:text-gray-200">
+            Marriage Allowance (£{marriageAllowance.toLocaleString()})
+          </legend>
           <p className="text-xs text-gray-500 dark:text-gray-400">
-            If you earn less than £12,570, you can transfer £
-            {marriageAllowance.toLocaleString()} of your Personal Allowance to a
-            basic-rate-taxpaying spouse/civil partner — saving up to £
-            {(marriageAllowance * 0.2).toFixed(0)} in tax.
+            A partner earning under the Personal Allowance can transfer £
+            {marriageAllowance.toLocaleString()} of it to a basic-rate taxpayer,
+            cutting the receiver's tax by £
+            {(marriageAllowance * 0.2).toFixed(0)}. An M or N tax code overrides
+            this choice.
           </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                set(
-                  "marriageAllowanceTransferred",
-                  value.marriageAllowanceTransferred > 0
-                    ? 0
-                    : marriageAllowance,
-                )
-              }
-              className={`px-3 py-1.5 rounded-md text-sm font-medium transition ${
-                value.marriageAllowanceTransferred > 0
-                  ? "bg-blue-600 text-white"
-                  : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700"
-              }`}
-            >
-              {value.marriageAllowanceTransferred > 0
-                ? "Applied ✓"
-                : "Apply Marriage Allowance"}
-            </button>
+          <div className="flex flex-wrap gap-2">
+            {MARRIAGE_ALLOWANCE_OPTIONS.map(({ claim, label }) => (
+              <button
+                key={claim}
+                type="button"
+                aria-pressed={value.marriageAllowance === claim}
+                onClick={() => set("marriageAllowance", claim)}
+                className={`px-3 py-1.5 rounded-md text-sm font-medium transition ${
+                  value.marriageAllowance === claim
+                    ? "bg-blue-600 text-white"
+                    : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-700"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-        </div>
+        </fieldset>
       </div>
 
       <div className="flex items-start gap-3 p-3 bg-gray-50 dark:bg-gray-950 rounded-lg">

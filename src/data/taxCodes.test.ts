@@ -20,6 +20,17 @@ describe("parseTaxCode", () => {
     expect(parseTaxCode("NT").isNoTax).toBe(true);
   });
 
+  it.each([
+    { code: "1383M", marriageAllowance: "received" },
+    { code: "1131N", marriageAllowance: "transferred" },
+    { code: "1257L", marriageAllowance: null },
+  ])(
+    "reads the Marriage Allowance in $code as $marriageAllowance",
+    ({ code, marriageAllowance }) => {
+      expect(parseTaxCode(code).marriageAllowance).toBe(marriageAllowance);
+    },
+  );
+
   it("recognises a Scottish code", () => {
     expect(parseTaxCode("S1257L").isScottish).toBe(true);
   });

@@ -41,7 +41,7 @@ export const DEFAULT_INPUTS: SelfAssessmentInputs = {
   deductions: {
     giftAidDonations: 0,
     pensionContributionsRelief: 0,
-    marriageAllowanceTransferred: 0,
+    marriageAllowance: "none",
     blindPersonsAllowance: false,
     tradingLossRelief: 0,
   },
