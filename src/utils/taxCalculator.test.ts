@@ -178,6 +178,22 @@ describe("calculateTax", () => {
       expect(result.incomeTaxNonSavings).toBeCloseTo(53703, 2);
     });
 
+    it.each([
+      // Taper only takes the allowance to nil: £130,000 taxable
+      { code: "0T", tax: 44703 },
+      { code: "BR", tax: 44703 },
+      { code: "1100L", tax: 44703 },
+      // Only the K amount is added: £135,000 taxable
+      { code: "K500", tax: 46953 },
+    ])(
+      "doesn't turn the taper into extra income for '$code' on £130k",
+      ({ code, tax }) => {
+        const result = calculateTax(salaryWithCode(130000, code));
+
+        expect(result.incomeTaxNonSavings).toBeCloseTo(tax, 2);
+      },
+    );
+
     it("warns when the code isn't recognised", () => {
       const result = calculateTax(salaryWithCode(40000, "XYZ"));
 
