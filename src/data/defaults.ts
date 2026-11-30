@@ -51,6 +51,7 @@ export const DEFAULT_INPUTS: SelfAssessmentInputs = {
     hasPlan4: false,
     hasPlan5: false,
     hasPostgraduate: false,
+    paidThroughPayroll: 0,
   },
   higherRateThresholdScotland: false,
 };

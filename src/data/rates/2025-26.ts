@@ -38,7 +38,7 @@ export const RATES_2025_26 = {
   studentLoanPlan1Threshold: 26065, // Uprated by RPI
   studentLoanPlan2Threshold: 28470, // Uprated
   studentLoanPlan4Threshold: 32745, // Uprated
-  studentLoanPlan5Threshold: 25000, // Frozen
+  studentLoanPlan5Threshold: null, // Plan 5 repayments start in April 2026
   studentLoanPostgradThreshold: 21000, // Frozen
   studentLoanRate: 0.09,
   studentLoanPostgradRate: 0.06,

@@ -1,6 +1,7 @@
 import { Checkbox } from "./Checkbox";
+import { CurrencyInput } from "./CurrencyInput";
 import type { StudentLoan, TaxRates } from "../types/tax";
-import { formatRate } from "../utils/format";
+import { formatRate, formatTaxYear } from "../utils/format";
 
 interface Props {
   value: StudentLoan;
@@ -8,7 +9,7 @@ interface Props {
   rates: TaxRates;
 }
 
-type PlanKey = keyof StudentLoan;
+type PlanKey = Exclude<keyof StudentLoan, "paidThroughPayroll">;
 
 const plans: { key: PlanKey; label: string; detail: string }[] = [
   {
@@ -42,9 +43,11 @@ const plans: { key: PlanKey; label: string; detail: string }[] = [
 ];
 
 export function StudentLoanSection({ value, onChange, rates }: Props) {
-  const set = (k: PlanKey, v: boolean) => onChange({ ...value, [k]: v });
+  const set = <K extends keyof StudentLoan>(k: K, v: StudentLoan[K]) =>
+    onChange({ ...value, [k]: v });
 
-  const terms: Record<PlanKey, { threshold: number; rate: number }> = {
+  // A null threshold means the plan has no repayments in this tax year.
+  const terms: Record<PlanKey, { threshold: number | null; rate: number }> = {
     hasPlan1: { threshold: rates.studentLoanPlan1Threshold, rate: rates.studentLoanRate },
     hasPlan2: { threshold: rates.studentLoanPlan2Threshold, rate: rates.studentLoanRate },
     hasPlan4: { threshold: rates.studentLoanPlan4Threshold, rate: rates.studentLoanRate },
@@ -58,8 +61,9 @@ export function StudentLoanSection({ value, onChange, rates }: Props) {
   return (
     <fieldset className="space-y-4">
       <legend className="text-sm text-muted">
-        Self Assessment collects student loan repayments on self-employed
-        income. Choose every plan you have.
+        Repayments are worked out on your pay and self-employed profit
+        together. Self Assessment collects whatever your employer didn't take
+        through payroll. Choose every plan you have.
       </legend>
       {plans.map((plan) => {
         const { threshold, rate } = terms[plan.key];
@@ -70,7 +74,9 @@ export function StudentLoanSection({ value, onChange, rates }: Props) {
               <>
                 {plan.label}
                 <span className="figures ml-2 font-normal text-muted">
-                  {formatRate(rate)} of income over £{threshold.toLocaleString()}
+                  {threshold === null
+                    ? `No repayments in ${formatTaxYear(rates.taxYear)}`
+                    : `${formatRate(rate)} of income over £${threshold.toLocaleString()}`}
                 </span>
               </>
             }
@@ -80,6 +86,14 @@ export function StudentLoanSection({ value, onChange, rates }: Props) {
           />
         );
       })}
+      <div className="border-t border-rule pt-5 sm:max-w-sm">
+        <CurrencyInput
+          label="Student loan taken through payroll"
+          value={value.paidThroughPayroll}
+          onChange={(v) => set("paidThroughPayroll", v)}
+          help="From your P60. Include any postgraduate loan deductions."
+        />
+      </div>
     </fieldset>
   );
 }

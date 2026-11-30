@@ -63,6 +63,8 @@ export interface StudentLoan {
   hasPlan4: boolean;
   hasPlan5: boolean;
   hasPostgraduate: boolean;
+  /** Student loan your employer already took through payroll (from your P60). */
+  paidThroughPayroll: number;
 }
 
 export interface TaxCodeInfo {
@@ -111,8 +113,10 @@ export interface TaxCalculationResult {
   totalOtherIncome: number;
   totalGrossIncome: number;
 
-  // Allowances applied
+  // Allowances and reliefs applied
   personalAllowance: number;
+  /** Trading losses set against this year's income. */
+  tradingLossRelief: number;
   savingsStarterRateAllowance: number;
   personalSavingsAllowance: number;
   dividendAllowance: number;
@@ -143,7 +147,13 @@ export interface TaxCalculationResult {
   employeeNI: number;
 
   // Reliefs
-  giftAidHigherRateRelief: number;
+  /**
+   * How far the basic and higher rate bands were extended by grossed-up Gift
+   * Aid and personal pension contributions. This is how higher and additional
+   * rate taxpayers get the rest of their relief.
+   */
+  bandExtension: number;
+  /** Basic rate relief the pension provider claimed and added to the pot. */
   pensionTaxRelief: number;
   mortgageInterestRelief: number;
   marriageAllowanceSaving: number;
@@ -183,7 +193,12 @@ export interface StudentLoanRepayments {
   plan4: number;
   plan5: number;
   postgraduate: number;
+  /** Repayments due for the whole year, on all income. */
   total: number;
+  /** Already taken through payroll. */
+  paidThroughPayroll: number;
+  /** Left to pay through Self Assessment. */
+  dueThroughSelfAssessment: number;
 }
 
 export interface TaxRates {
@@ -221,7 +236,8 @@ export interface TaxRates {
   studentLoanPlan1Threshold: number;
   studentLoanPlan2Threshold: number;
   studentLoanPlan4Threshold: number;
-  studentLoanPlan5Threshold: number;
+  /** null in years before Plan 5 repayments began (April 2026). */
+  studentLoanPlan5Threshold: number | null;
   studentLoanPostgradThreshold: number;
   studentLoanRate: number;
   studentLoanPostgradRate: number;

@@ -221,14 +221,10 @@ function Statement({ result, taxYear }: Props) {
         <Line label="Blind Person's Allowance" value={result.blindPersonsAllowance} hideZero />
         <Line label="Property allowance" value={result.propertyAllowanceApplied} hideZero />
         <Line label="Trading allowance" value={result.tradingAllowanceApplied} hideZero />
+        <Line label="Trading losses" value={result.tradingLossRelief} hideZero />
         <Line label="Personal Savings Allowance" value={result.personalSavingsAllowance} hideZero />
         <Line label="Starting rate for savings" value={result.savingsStarterRateAllowance} hideZero />
         <Line label="Dividend Allowance" value={result.dividendAllowance} hideZero />
-        <Line
-          label="Basic rate band extended for Gift Aid"
-          value={result.giftAidHigherRateRelief}
-          hideZero
-        />
         <Total label="Taxable income" value={result.totalTaxableIncome} />
       </Group>
 
@@ -253,6 +249,14 @@ function Statement({ result, taxYear }: Props) {
         />
         <BandBreakdown result={result} />
         <Total label="Income tax" value={result.totalIncomeTax} />
+        {result.bandExtension > 0 && (
+          <p className="mt-2 text-sm text-muted">
+            Your Gift Aid and personal pension contributions extended the
+            basic and higher rate bands by{" "}
+            <span className="figures">{money(result.bandExtension)}</span>,
+            which is how relief above the basic rate is given.
+          </p>
+        )}
       </Group>
 
       {allNI > 0 && (
@@ -281,14 +285,26 @@ function Statement({ result, taxYear }: Props) {
           <Line label="Plan 4" value={loans.plan4} hideZero />
           <Line label="Plan 5" value={loans.plan5} hideZero />
           <Line label="Postgraduate loan" value={loans.postgraduate} hideZero />
-          <Total label="Student loan repayments" value={loans.total} />
+          <Line
+            label="Less taken through payroll"
+            value={-loans.paidThroughPayroll}
+            hideZero
+          />
+          <Total
+            label={
+              loans.paidThroughPayroll > 0
+                ? "Left to pay through Self Assessment"
+                : "Student loan repayments"
+            }
+            value={loans.dueThroughSelfAssessment}
+          />
         </Group>
       )}
 
       <Group title={`Your ${formatTaxYear(taxYear)} bill`}>
         <Line label="Income tax" value={result.totalIncomeTax} />
         <Line label="Class 2 and 4 National Insurance" value={saNI} hideZero />
-        <Line label="Student loan repayments" value={loans.total} hideZero />
+        <Line label="Student loan repayments" value={loans.dueThroughSelfAssessment} hideZero />
         <Total label="Self Assessment bill" value={result.selfAssessmentLiability} />
         <Line label="Less tax taken through PAYE" value={-result.taxPaidAtSource} hideZero />
         <div className="mt-1 flex items-baseline justify-between gap-4 border-b-4 border-double border-ink py-2 text-lg font-bold">
