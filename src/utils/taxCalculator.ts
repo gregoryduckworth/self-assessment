@@ -5,7 +5,7 @@ import type {
   StudentLoanRepayments,
   TaxRates,
 } from "../types/tax";
-import { TAX_RATES_BY_YEAR } from "../data/taxRates";
+import { TAX_RATES_BY_YEAR } from "../data/rates";
 import { formatRate as pct } from "./format";
 
 function calcTaxOnBands(

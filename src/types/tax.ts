@@ -68,6 +68,8 @@ export type StudentLoanPlan =
   | "plan5"
   | "postgraduate";
 
+// Supported tax years. Each needs a rates file in src/data/rates/ registered in
+// src/data/rates/index.ts; the build fails until it has one.
 export type TaxYear = "2024-25" | "2025-26" | "2026-27";
 
 export interface SelfAssessmentInputs {

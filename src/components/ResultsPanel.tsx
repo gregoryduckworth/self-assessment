@@ -5,7 +5,7 @@ import type {
   TaxBandResult,
   TaxYear,
 } from "../types/tax";
-import { formatTaxYear } from "../data/taxRates";
+import { formatTaxYear } from "../utils/format";
 
 function fmt(n: number) {
   return n.toLocaleString("en-GB", {

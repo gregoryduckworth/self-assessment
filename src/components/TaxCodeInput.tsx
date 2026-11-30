@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { HelpCircle } from "lucide-react";
-import { TAX_CODE_GUIDE, parseTaxCode } from "../data/taxRates";
+import { TAX_CODE_GUIDE, parseTaxCode } from "../data/taxCodes";
 import { CurrencyInput } from "./CurrencyInput";
 import type { TaxCodeInfo } from "../types/tax";
 
