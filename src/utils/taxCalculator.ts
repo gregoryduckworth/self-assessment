@@ -157,13 +157,17 @@ export function calculateTax(
   // allowance as well would tax them twice. An NT code is the exception: the
   // employment it applies to is not taxed at all.
   //
-  // M and N codes carry the Marriage Allowance, which does change the return:
-  // an N code means £1,260 of the allowance was transferred to a partner, and
-  // an M code means it was received, giving a basic-rate tax reduction below.
+  // The Marriage Allowance does change the return. Transferring £1,260 to a
+  // partner lowers the allowance; receiving it gives a basic-rate tax
+  // reduction (below). An M or N code shows which, and wins over the choice
+  // in Reliefs & Deductions if the two disagree.
   const taxCode = parseTaxCode(inputs.taxCode.code);
   const upperCode = inputs.taxCode.code.toUpperCase().trim();
+  const formMarriageAllowance = inputs.deductions.marriageAllowance;
+  const marriageAllowanceClaim =
+    taxCode.marriageAllowance ?? formMarriageAllowance;
   const marriageAllowanceGiven =
-    taxCode.marriageAllowance === "transferred" ? rates.marriageAllowance : 0;
+    marriageAllowanceClaim === "transferred" ? rates.marriageAllowance : 0;
   const personalAllowance = Math.max(
     0,
     rates.personalAllowance - marriageAllowanceGiven - taperReduction,
@@ -181,7 +185,7 @@ export function calculateTax(
     );
   } else if (taxCode.marriageAllowance === "received") {
     notes.push(
-      `Tax code ${upperCode}: you receive £${rates.marriageAllowance.toLocaleString()} of your partner's Personal Allowance, which reduces your tax by £${(rates.marriageAllowance * rates.basicRate).toLocaleString()}.`,
+      `Tax code ${upperCode}: you receive £${rates.marriageAllowance.toLocaleString()} of your partner's Personal Allowance.`,
     );
   } else if (taxCode.isRecognised && taxCode.allowance !== rates.personalAllowance) {
     // BR, D0, D1 and 0T usually mean a second job or a new starter, not an
@@ -194,6 +198,16 @@ export function calculateTax(
     );
   } else if (!taxCode.isRecognised && inputs.taxCode.code.trim()) {
     warnings.push(`Tax code "${inputs.taxCode.code}" wasn't recognised.`);
+  }
+
+  if (
+    taxCode.marriageAllowance &&
+    formMarriageAllowance !== "none" &&
+    formMarriageAllowance !== taxCode.marriageAllowance
+  ) {
+    warnings.push(
+      `Tax code ${upperCode} shows the Marriage Allowance ${taxCode.marriageAllowance}, which doesn't match your choice in Reliefs & Deductions. The tax code is used.`,
+    );
   }
 
   if (taxCode.isScottish) {
@@ -209,14 +223,6 @@ export function calculateTax(
         : `Your Personal Allowance is reduced to £${personalAllowance.toLocaleString()} due to income over £100,000.`,
     );
   }
-
-  // Marriage allowance tax reduction, from an M code or the deductions toggle.
-  // Both describe the same £1,260, so it is only given once.
-  const marriageAllowanceReceived = Math.max(
-    inputs.deductions.marriageAllowanceTransferred,
-    taxCode.marriageAllowance === "received" ? rates.marriageAllowance : 0,
-  );
-  const marriageAllowanceSaving = marriageAllowanceReceived * rates.basicRate;
 
   // Blind person's allowance
   const blindPersonsAllowanceAmount = inputs.deductions.blindPersonsAllowance
@@ -280,6 +286,20 @@ export function calculateTax(
       : marginalRateForSavings >= rates.higherRate
         ? rates.personalSavingsAllowanceHigher
         : rates.personalSavingsAllowanceBasic;
+
+  // Marriage Allowance tax reduction. Only someone not liable above the basic
+  // rate can receive it.
+  const receivesMarriageAllowance = marriageAllowanceClaim === "received";
+  const marriageAllowanceEligible = marginalRateForSavings <= rates.basicRate;
+  const marriageAllowanceSaving =
+    receivesMarriageAllowance && marriageAllowanceEligible
+      ? rates.marriageAllowance * rates.basicRate
+      : 0;
+  if (receivesMarriageAllowance && !marriageAllowanceEligible) {
+    warnings.push(
+      `You can't receive the Marriage Allowance in a year you pay tax above the basic rate, so the £${(rates.marriageAllowance * rates.basicRate).toLocaleString()} tax reduction isn't applied.`,
+    );
+  }
 
   const savingsTaxFree = savingsStarterAvailable + personalSavingsAllowance;
   const taxableSavings = Math.max(0, totalSavingsIncome - savingsTaxFree);

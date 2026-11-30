@@ -1,4 +1,7 @@
-import type { SelfAssessmentInputs } from "../types/tax";
+import {
+  MARRIAGE_ALLOWANCE_CLAIMS,
+  type SelfAssessmentInputs,
+} from "../types/tax";
 import { TAX_RATES_BY_YEAR } from "../data/rates";
 import {
   DEFAULT_INPUTS,
@@ -78,6 +81,9 @@ export function loadState(storage: Storage | null): SavedState | null {
   const inputs = mergeKnown(DEFAULT_INPUTS, parsed.inputs);
   if (!Object.hasOwn(TAX_RATES_BY_YEAR, inputs.taxYear)) {
     inputs.taxYear = DEFAULT_INPUTS.taxYear;
+  }
+  if (!MARRIAGE_ALLOWANCE_CLAIMS.includes(inputs.deductions.marriageAllowance)) {
+    inputs.deductions.marriageAllowance = DEFAULT_INPUTS.deductions.marriageAllowance;
   }
   return { inputs, enabled: mergeKnown(DEFAULT_SECTIONS, parsed.enabled) };
 }

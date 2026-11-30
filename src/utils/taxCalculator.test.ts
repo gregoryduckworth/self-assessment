@@ -45,7 +45,7 @@ function makeInputs(taxYear: TaxYear = "2025-26"): SelfAssessmentInputs {
     deductions: {
       giftAidDonations: 0,
       pensionContributionsRelief: 0,
-      marriageAllowanceTransferred: 0,
+      marriageAllowance: "none",
       blindPersonsAllowance: false,
       tradingLossRelief: 0,
     },
@@ -183,13 +183,75 @@ describe("calculateTax", () => {
       expect(result.totalIncomeTax).toBeCloseTo(5234, 2);
     });
 
-    it("gives the Marriage Allowance reduction once when an M code and the toggle both claim it", () => {
+    it("gives the Marriage Allowance reduction once when an M code and the form both claim it", () => {
       const inputs = salaryWithCode(40000, "1383M");
-      inputs.deductions.marriageAllowanceTransferred = 1260;
+      inputs.deductions.marriageAllowance = "received";
 
       const result = calculateTax(inputs);
 
       expect(result.marriageAllowanceSaving).toBeCloseTo(252, 2);
+    });
+
+    it("takes the Marriage Allowance off the allowance when the form says it was transferred", () => {
+      const inputs = salaryWithCode(40000, "1257L");
+      inputs.deductions.marriageAllowance = "transferred";
+
+      const result = calculateTax(inputs);
+
+      // £11,310 allowance; £28,690 taxable at 20%
+      expect(result.incomeTaxNonSavings).toBeCloseTo(5738, 2);
+    });
+
+    it("reduces tax by £252 when the form says the Marriage Allowance was received", () => {
+      const inputs = salaryWithCode(40000, "1257L");
+      inputs.deductions.marriageAllowance = "received";
+
+      const result = calculateTax(inputs);
+
+      expect(result.totalIncomeTax).toBeCloseTo(5234, 2);
+    });
+
+    it.each([
+      { code: "1383M", claim: "none" },
+      { code: "1257L", claim: "received" },
+    ] as const)(
+      "gives a higher-rate taxpayer no Marriage Allowance reduction (code $code, form '$claim')",
+      ({ code, claim }) => {
+        const inputs = salaryWithCode(60000, code);
+        inputs.deductions.marriageAllowance = claim;
+
+        const result = calculateTax(inputs);
+
+        expect(result.marriageAllowanceSaving).toBe(0);
+      },
+    );
+
+    it("warns a higher-rate taxpayer that the Marriage Allowance reduction isn't applied", () => {
+      const result = calculateTax(salaryWithCode(60000, "1383M"));
+
+      expect(result.warnings).toContain(
+        "You can't receive the Marriage Allowance in a year you pay tax above the basic rate, so the £252 tax reduction isn't applied.",
+      );
+    });
+
+    it("uses the tax code when it disagrees with the form's Marriage Allowance choice", () => {
+      const inputs = salaryWithCode(40000, "1131N");
+      inputs.deductions.marriageAllowance = "received";
+
+      const result = calculateTax(inputs);
+
+      expect(result.personalAllowance).toBe(11310);
+    });
+
+    it("warns when the tax code and the form disagree about the Marriage Allowance", () => {
+      const inputs = salaryWithCode(40000, "1131N");
+      inputs.deductions.marriageAllowance = "received";
+
+      const result = calculateTax(inputs);
+
+      expect(result.warnings).toContain(
+        "Tax code 1131N shows the Marriage Allowance transferred, which doesn't match your choice in Reliefs & Deductions. The tax code is used.",
+      );
     });
 
     it("doesn't suggest a BR code is collecting other tax", () => {

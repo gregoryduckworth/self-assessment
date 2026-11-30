@@ -110,6 +110,20 @@ describe("saved state", () => {
     },
   );
 
+  it.each([
+    { label: "an unknown choice", deductions: { marriageAllowance: "maybe" } },
+    { label: "the old numeric field", deductions: { marriageAllowanceTransferred: 1260 } },
+  ])(
+    "leaves the Marriage Allowance unclaimed when the save has $label",
+    ({ deductions }) => {
+      const storage = memoryStorage({
+        [STORAGE_KEY]: JSON.stringify({ inputs: { deductions } }),
+      });
+
+      expect(loadState(storage)?.inputs.deductions.marriageAllowance).toBe("none");
+    },
+  );
+
   it("ignores fields the app no longer has", () => {
     const storage = memoryStorage({
       [STORAGE_KEY]: JSON.stringify({ enabled: { retiredSection: true } }),

@@ -40,10 +40,19 @@ export interface OtherIncome {
   miscellaneousIncome: number;
 }
 
+/** Whether the Marriage Allowance was given to, or received from, a partner. */
+export type MarriageAllowanceClaim = "none" | "transferred" | "received";
+
+export const MARRIAGE_ALLOWANCE_CLAIMS: readonly MarriageAllowanceClaim[] = [
+  "none",
+  "transferred",
+  "received",
+];
+
 export interface Deductions {
   giftAidDonations: number;
   pensionContributionsRelief: number;
-  marriageAllowanceTransferred: number;
+  marriageAllowance: MarriageAllowanceClaim;
   blindPersonsAllowance: boolean;
   tradingLossRelief: number;
 }
