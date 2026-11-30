@@ -14,8 +14,6 @@
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "warn",
     "react/only-export-components": ["warn", { "allowConstantExport": true }],
-    "react/react-in-jsx-scope": "off",
-    // toSorted() needs ES2023, newer than the browsers Vite targets. Our sorts run on fresh arrays.
-    "unicorn/no-array-sort": "off"
+    "react/react-in-jsx-scope": "off"
   }
 }

@@ -18,7 +18,7 @@ export function TaxCodeInput({ value, onChange }: Props) {
   const upperCode = value.code.toUpperCase().trim();
   const knownSuffix = Object.keys(TAX_CODE_GUIDE)
     .filter((k) => upperCode.endsWith(k))
-    .sort((a, b) => b.length - a.length)[0];
+    .toSorted((a, b) => b.length - a.length)[0];
   const description = knownSuffix ? TAX_CODE_GUIDE[knownSuffix] : null;
 
   return (
