@@ -20,6 +20,7 @@ import { ResultsPanel } from "./components/ResultsPanel";
 import { TaxChangesPanel } from "./components/TaxChangesPanel";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { SaveControls } from "./components/SaveControls";
+import { useAutosave } from "./hooks/useAutosave";
 
 export default function App() {
   // Read once: anything saved in this browser replaces the defaults.
@@ -33,6 +34,17 @@ export default function App() {
   const [enabled, setEnabled] = useState(
     initialSaved?.enabled ?? DEFAULT_SECTIONS,
   );
+
+  // Every change is saved in this browser so it survives a reload.
+  const savedState = useMemo(() => ({ inputs, enabled }), [inputs, enabled]);
+  const autosave = useAutosave(savedState, initialSaved);
+
+  const clearSaved = () => {
+    if (!window.confirm("Clear your saved details and start again?")) return;
+    autosave.clear();
+    setInputs(DEFAULT_INPUTS);
+    setEnabled(DEFAULT_SECTIONS);
+  };
 
   const toggleSection = (key: keyof typeof enabled) =>
     setEnabled((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -85,10 +97,7 @@ export default function App() {
             </p>
           </div>
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-            <SaveControls
-              state={{ inputs, enabled }}
-              initialSaved={initialSaved}
-            />
+            <SaveControls status={autosave.status} onClear={clearSaved} />
             <ThemeToggle />
             <label htmlFor="tax-year" className="sr-only">
               Tax year
