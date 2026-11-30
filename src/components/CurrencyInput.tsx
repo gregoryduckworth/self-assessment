@@ -20,7 +20,10 @@ export function CurrencyInput({ label, value, onChange, help, min = 0 }: Props) 
   // The text being edited, or null when the field isn't being edited.
   const [draft, setDraft] = useState<string | null>(null);
 
-  const invalid = draft !== null && parseAmount(draft) === null;
+  // Text that isn't a number, or a number below the minimum, is flagged rather
+  // than quietly replaced, and the last valid amount is kept.
+  const parsedDraft = draft === null ? null : parseAmount(draft);
+  const invalid = draft !== null && (parsedDraft === null || parsedDraft < min);
   const shown = draft ?? (value ? formatAmount(value) : "");
   const describedBy =
     [help && helpId, invalid && errorId].filter(Boolean).join(" ") || undefined;
@@ -55,12 +58,14 @@ export function CurrencyInput({ label, value, onChange, help, min = 0 }: Props) 
           onChange={(e) => {
             setDraft(e.target.value);
             const parsed = parseAmount(e.target.value);
-            if (parsed !== null) onChange(Math.max(min, parsed));
+            if (parsed !== null && parsed >= min) onChange(parsed);
           }}
           aria-invalid={invalid || undefined}
           aria-describedby={describedBy}
-          className={`figures block w-full rounded-md border bg-sheet pl-7 pr-3 py-2 text-base text-ink transition-colors focus:outline-none focus-visible:outline-none focus:border-accent focus:ring-2 focus:ring-accent/25 ${
-            invalid ? "border-caution" : "border-rule"
+          className={`figures block w-full rounded-md border bg-sheet pl-7 pr-3 py-2 text-base text-ink transition-colors focus:outline-none focus-visible:outline-none focus:ring-2 ${
+            invalid
+              ? "border-caution focus:border-caution focus:ring-caution/25"
+              : "border-rule focus:border-accent focus:ring-accent/25"
           }`}
         />
       </div>

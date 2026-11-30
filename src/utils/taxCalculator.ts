@@ -545,6 +545,14 @@ export function calculateTax(
   } else {
     marginalRate = rates.basicRate;
   }
+  // Between £100,000 and the point the Personal Allowance runs out, each extra
+  // £1 also removes 50p of allowance, which is then taxed too: 40% becomes 60%.
+  if (
+    totalGrossIncome > rates.personalAllowanceTaperThreshold &&
+    personalAllowance > 0
+  ) {
+    marginalRate *= 1.5;
+  }
 
   // ──────────────────────────────────────────────
   // 10. PAYMENTS ON ACCOUNT

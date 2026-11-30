@@ -139,7 +139,11 @@ function BalancePanel({
 
       <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-ink/15 pt-4 text-sm">
         <div>
-          <dt className="text-muted">Share of your income paid in tax and NI</dt>
+          <dt className="text-muted">
+            {result.studentLoanRepayments.total > 0
+              ? "Share of your income paid in tax, NI and student loans"
+              : "Share of your income paid in tax and NI"}
+          </dt>
           <dd className="figures mt-0.5 text-xl font-bold">{shareOfIncome}%</dd>
         </div>
         <div>
