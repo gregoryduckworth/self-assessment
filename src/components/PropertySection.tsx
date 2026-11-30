@@ -1,3 +1,4 @@
+import { Checkbox } from "./Checkbox";
 import { CurrencyInput } from "./CurrencyInput";
 import type { PropertyIncome } from "../types/tax";
 
@@ -17,92 +18,63 @@ export function PropertySection({
   const set = <K extends keyof PropertyIncome>(k: K, v: PropertyIncome[K]) =>
     onChange({ ...value, [k]: v });
 
+  const allowance = `£${propertyAllowance.toLocaleString()}`;
+
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div className="space-y-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-5">
         <CurrencyInput
-          label="Total Rent Received"
+          label="Rent received"
           value={value.rentReceived}
           onChange={(v) => set("rentReceived", v)}
-          help="Gross rental income from all UK residential and commercial properties"
+          help="Total rent from all your UK properties, before expenses."
         />
-        <div className="flex flex-col gap-2">
-          <label className="text-sm font-medium text-gray-700 dark:text-gray-200">
-            Use Property Allowance (£{propertyAllowance.toLocaleString()})?
-          </label>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
-            If your expenses are under £{propertyAllowance.toLocaleString()},
-            you can use the flat property allowance instead
-          </p>
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={value.usesPropertyAllowance}
-              onChange={(e) => set("usesPropertyAllowance", e.target.checked)}
-              className="w-4 h-4 rounded-sm border-gray-300 dark:border-gray-700 text-blue-600 dark:text-blue-400"
-            />
-            <span className="text-sm text-gray-700 dark:text-gray-200">
-              Apply property allowance
-            </span>
-          </label>
-        </div>
       </div>
 
+      <Checkbox
+        label={`Use the ${allowance} property allowance`}
+        checked={value.usesPropertyAllowance}
+        onChange={(v) => set("usesPropertyAllowance", v)}
+        hint={`Deducts ${allowance} instead of your actual expenses. Worth it if your expenses were less than ${allowance}.`}
+      />
+
       {!value.usesPropertyAllowance && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-gray-50 dark:bg-gray-950 rounded-lg">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-5">
           <CurrencyInput
-            label="Allowable Property Expenses"
+            label="Allowable expenses"
             value={value.allowableExpenses}
             onChange={(v) => set("allowableExpenses", v)}
-            help="Letting agent fees, maintenance, insurance, council tax, utilities, accountancy fees"
+            help="Letting agent fees, repairs, insurance, and council tax or bills you paid."
           />
           <CurrencyInput
-            label="Mortgage Interest (Residential BTL)"
+            label="Mortgage interest"
             value={value.mortgageInterest}
             onChange={(v) => set("mortgageInterest", v)}
-            help="Finance costs — you receive a 20% tax credit (Section 24 restriction applies to residential BTL)"
+            help="On residential lets this gives you a 20% tax credit rather than being deducted."
           />
         </div>
       )}
 
       {furnishedHolidayLetsRegime && (
-        <div className="flex flex-col gap-2">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={value.isFurnishedHolidayLet}
-              onChange={(e) => set("isFurnishedHolidayLet", e.target.checked)}
-              className="w-4 h-4 rounded-sm border-gray-300 dark:border-gray-700 text-blue-600 dark:text-blue-400"
-            />
-            <span className="text-sm text-gray-700 dark:text-gray-200">
-              Furnished Holiday Let (FHL)
-            </span>
-          </label>
-          {value.isFurnishedHolidayLet && (
-            <p className="ml-6 p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 rounded-lg text-xs text-amber-800 dark:text-amber-200">
-              Under the FHL rules mortgage interest is deducted in full from
-              your profits instead of the 20% tax credit. The FHL regime was
-              abolished from 6 April 2025.
-            </p>
-          )}
+        <div className="space-y-3">
+          <Checkbox
+            label="These are furnished holiday lets"
+            checked={value.isFurnishedHolidayLet}
+            onChange={(v) => set("isFurnishedHolidayLet", v)}
+            hint="Mortgage interest is then deducted in full instead of giving a 20% credit. This regime ends on 6 April 2025."
+          />
         </div>
       )}
 
-      <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-100 dark:border-amber-900/60 rounded-lg text-xs text-amber-900 dark:text-amber-100">
-        <p className="font-semibold mb-1">
-          Section 24 — Mortgage Interest Restriction
+      <div className="rounded-md bg-well p-4 text-sm">
+        <p className="font-semibold">Mortgage interest on buy-to-lets</p>
+        <p className="mt-1 text-muted">
+          Since April 2020 you can't deduct mortgage interest on residential
+          lets from your rent. You get a tax credit of 20% of the interest
+          instead, and this estimate works it out for you.
+          {!furnishedHolidayLetsRegime &&
+            " Holiday lets are included too, since the furnished holiday lettings regime ended on 6 April 2025."}
         </p>
-        <p>
-          Since April 2020, residential buy-to-let landlords cannot deduct
-          mortgage interest from rental income. Instead, you receive a 20% tax
-          credit. This is automatically calculated.
-        </p>
-        {!furnishedHolidayLetsRegime && (
-          <p className="mt-1">
-            Holiday lets are included here too: the furnished holiday lettings
-            regime was abolished from 6 April 2025.
-          </p>
-        )}
       </div>
     </div>
   );

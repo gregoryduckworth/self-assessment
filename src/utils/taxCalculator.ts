@@ -534,12 +534,6 @@ export function calculateTax(
   // Positive = owe HMRC; negative = refund due
   const taxOwedOrRefunded = selfAssessmentLiability - taxPaidAtSource;
 
-  if (taxPaidAtSource > 0 && taxOwedOrRefunded < 0) {
-    notes.push(
-      `You have overpaid tax by £${Math.abs(taxOwedOrRefunded).toLocaleString("en-GB", { maximumFractionDigits: 2 })}. HMRC will refund this after you submit your return.`,
-    );
-  }
-
   // Marginal rate
   let marginalRate = 0;
   const totalTaxableForMarginal =
@@ -550,6 +544,14 @@ export function calculateTax(
     marginalRate = rates.higherRate;
   } else {
     marginalRate = rates.basicRate;
+  }
+  // Between £100,000 and the point the Personal Allowance runs out, each extra
+  // £1 also removes 50p of allowance, which is then taxed too: 40% becomes 60%.
+  if (
+    totalGrossIncome > rates.personalAllowanceTaperThreshold &&
+    personalAllowance > 0
+  ) {
+    marginalRate *= 1.5;
   }
 
   // ──────────────────────────────────────────────
@@ -566,12 +568,6 @@ export function calculateTax(
     paymentOnAccountBase >= 1000 ? paymentOnAccountBase / 2 : 0;
   const secondPaymentOnAccount = firstPaymentOnAccount;
   const balancingPayment = paymentOnAccountBase;
-
-  if (paymentOnAccountBase >= 1000) {
-    notes.push(
-      `Payments on account of £${firstPaymentOnAccount.toLocaleString("en-GB", { maximumFractionDigits: 2 })} are due on 31 Jan and 31 Jul.`,
-    );
-  }
 
   // Warnings
   if (totalGrossIncome > 100000) {

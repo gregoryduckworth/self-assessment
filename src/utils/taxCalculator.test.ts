@@ -277,6 +277,17 @@ describe("calculateTax", () => {
       expect(result.incomeTaxNonSavings).toBeCloseTo(53703, 2);
     });
 
+    it.each([
+      { salary: 40000, expected: 0.2, why: "basic rate" },
+      { salary: 90000, expected: 0.4, why: "higher rate, below the taper" },
+      { salary: 110000, expected: 0.6, why: "the allowance taper adds half again" },
+      { salary: 150000, expected: 0.45, why: "additional rate, allowance gone" },
+    ])("gives a marginal rate of $expected at £$salary ($why)", ({ salary, expected }) => {
+      const result = calculateTax(salaryWithCode(salary, "1257L"));
+
+      expect(result.marginalRate).toBeCloseTo(expected, 10);
+    });
+
     it("warns when the code isn't recognised", () => {
       const result = calculateTax(salaryWithCode(40000, "XYZ"));
 

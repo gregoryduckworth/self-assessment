@@ -1,6 +1,6 @@
 import { CurrencyInput } from "./CurrencyInput";
 import type { OtherIncome, TaxRates } from "../types/tax";
-import { formatTaxYear } from "../utils/format";
+import { formatMoney, formatTaxYear } from "../utils/format";
 
 interface Props {
   value: OtherIncome;
@@ -8,45 +8,42 @@ interface Props {
   rates: TaxRates;
 }
 
-const gbp = (n: number) =>
-  n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
 export function OtherIncomeSection({ value, onChange, rates }: Props) {
   const weeklyPension = rates.fullNewStatePensionWeekly;
   const set = <K extends keyof OtherIncome>(k: K, v: OtherIncome[K]) =>
     onChange({ ...value, [k]: v });
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-5">
       <CurrencyInput
-        label="State Retirement Pension"
+        label="State Pension"
         value={value.stateRetirementPension}
         onChange={(v) => set("stateRetirementPension", v)}
-        help={`Full new State Pension is £${gbp(weeklyPension * 52)} in ${formatTaxYear(rates.taxYear)} (£${gbp(weeklyPension)}/week)`}
+        help={`The full new State Pension is ${formatMoney(weeklyPension * 52)} in ${formatTaxYear(rates.taxYear)} (${formatMoney(weeklyPension)} a week).`}
       />
       <CurrencyInput
-        label="Other Pensions / Annuities"
+        label="Other pensions and annuities"
         value={value.otherPensions}
         onChange={(v) => set("otherPensions", v)}
-        help="Occupational pensions, private annuities (gross before tax)"
+        help="Workplace and private pensions, before tax."
       />
       <CurrencyInput
-        label="Overseas Rental Income"
+        label="Overseas rental income"
         value={value.rentalIncomeAbroad}
         onChange={(v) => set("rentalIncomeAbroad", v)}
-        help="Net rental income from foreign property (you may have a foreign tax credit)"
+        help="Profit from property abroad. You may be able to claim relief for foreign tax paid."
       />
       <CurrencyInput
-        label="Capital Gains (Taxable)"
+        label="Capital gains"
         value={value.capitalGains}
         onChange={(v) => set("capitalGains", v)}
         help={`For your records only: Capital Gains Tax isn't included in this estimate. Gains above the £${rates.capitalGainsAnnualExempt.toLocaleString()} annual exempt amount are taxed at 18% (basic rate) or 24% (higher rate).`}
       />
       <CurrencyInput
-        label="Miscellaneous Income"
+        label="Miscellaneous income"
         value={value.miscellaneousIncome}
         onChange={(v) => set("miscellaneousIncome", v)}
-        help="Casual income, crypto gains treated as income, royalties, commission, etc."
+        help="Casual work, royalties, commission, and crypto treated as income."
       />
     </div>
   );

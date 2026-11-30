@@ -1,563 +1,463 @@
-import { AlertTriangle, Info, ChevronDown, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { AlertTriangle, ChevronDown, Info } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import type {
-  TaxCalculationResult,
   TaxBandResult,
+  TaxCalculationResult,
   TaxYear,
 } from "../types/tax";
-import { formatTaxYear } from "../utils/format";
+import {
+  formatMoney as money,
+  formatTaxYear,
+  paymentDeadlines,
+} from "../utils/format";
 
-function fmt(n: number) {
-  return n.toLocaleString("en-GB", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-}
-
-/** £1,234.50, or −£1,234.50 for deductions. */
-function money(n: number) {
-  return `${n < 0 ? "−" : ""}£${fmt(Math.abs(n))}`;
-}
-
-function SummaryRow({
-  label,
-  value,
-  indent = false,
-  bold = false,
-  highlight = false,
-}: {
-  label: string;
-  value: number;
-  indent?: boolean;
-  bold?: boolean;
-  highlight?: boolean;
-}) {
-  return (
-    <div
-      className={`flex justify-between py-1.5 text-sm ${indent ? "pl-4" : ""} ${bold ? "font-semibold" : ""} ${highlight ? "bg-blue-50 dark:bg-blue-950/40 -mx-4 px-4 rounded-sm" : ""}`}
-    >
-      <span className={bold ? "text-gray-900 dark:text-gray-50" : "text-gray-600 dark:text-gray-300"}>{label}</span>
-      <span className={bold ? "text-gray-900 dark:text-gray-50" : "text-gray-700 dark:text-gray-200"}>
-        {money(value)}
-      </span>
-    </div>
-  );
-}
-
-function BandTable({
-  bands,
-  title,
-}: {
-  bands: TaxBandResult[];
-  title: string;
-}) {
-  if (bands.length === 0) return null;
-  return (
-    <div className="mb-3">
-      <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">
-        {title}
-      </p>
-      {bands.map((b, i) => (
-        <div
-          key={i}
-          className="flex justify-between text-xs py-1 border-b border-gray-100 dark:border-gray-800 last:border-0"
-        >
-          <span className="text-gray-600 dark:text-gray-300">
-            {b.name} — £{fmt(b.income)}
-          </span>
-          <span className="text-gray-800 dark:text-gray-100 font-medium">£{fmt(b.tax)}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-export function ResultsPanel({
-  result,
-  taxYear,
-}: {
+interface Props {
   result: TaxCalculationResult;
   taxYear: TaxYear;
-}) {
-  const [showBands, setShowBands] = useState(false);
-  const netDueNow = Math.max(0, result.taxOwedOrRefunded);
+}
+
+/** Whether the return leaves money to pay, money to come back, or neither. */
+function balanceOutcome(result: TaxCalculationResult) {
+  const balance = result.taxOwedOrRefunded;
+  if (balance >= 0.005) return { kind: "owe" as const, amount: balance };
+  if (balance <= -0.005) return { kind: "refund" as const, amount: -balance };
+  return { kind: "none" as const, amount: 0 };
+}
+
+const OUTCOME_LABEL = {
+  owe: "You owe HMRC",
+  refund: "HMRC owes you",
+  none: "Nothing more to pay",
+} as const;
+
+export function ResultsPanel({ result, taxYear }: Props) {
+  const balanceRef = useRef<HTMLElement>(null);
+  const balanceInView = useInView(balanceRef);
 
   return (
-    <div className="space-y-4">
-      {/* Top-line summary */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <StatCard
-          label="Total Income"
-          value={result.totalGrossIncome}
-          color="blue"
-        />
-        <StatCard
-          label="Income Tax"
-          value={result.totalIncomeTax}
-          color="red"
-        />
-        <StatCard
-          label="National Insurance"
-          value={result.class4NI + result.employeeNI}
-          color="orange"
-        />
-        <StatCard
-          label="Total Tax Due"
-          value={result.totalTaxDue}
-          color="purple"
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <div className="rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 text-center">
-          <p className="text-xs text-gray-500 dark:text-gray-400">Effective Rate</p>
-          <p className="text-2xl font-bold text-gray-900 dark:text-gray-50 mt-1">
-            {result.effectiveTaxRate.toFixed(1)}%
-          </p>
-        </div>
-        <div className="rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 text-center">
-          <p className="text-xs text-gray-500 dark:text-gray-400">Marginal Rate</p>
-          <p className="text-2xl font-bold text-gray-900 dark:text-gray-50 mt-1">
-            {(result.marginalRate * 100).toFixed(0)}%
-          </p>
-        </div>
-      </div>
-
-      {/* Income breakdown */}
-      <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xs p-5">
-        <h3 className="font-semibold text-gray-800 dark:text-gray-100 mb-3">Income Breakdown</h3>
-        <div className="divide-y divide-gray-100 dark:divide-gray-800">
-          {result.totalEmploymentIncome > 0 && (
-            <SummaryRow
-              label="Employment Income"
-              value={result.totalEmploymentIncome}
-              indent
-            />
-          )}
-          {result.totalSelfEmploymentProfit > 0 && (
-            <SummaryRow
-              label="Self-Employment Profit"
-              value={result.totalSelfEmploymentProfit}
-              indent
-            />
-          )}
-          {result.totalPropertyIncome > 0 && (
-            <SummaryRow
-              label="Property Income"
-              value={result.totalPropertyIncome}
-              indent
-            />
-          )}
-          {result.totalSavingsIncome > 0 && (
-            <SummaryRow
-              label="Savings / Interest"
-              value={result.totalSavingsIncome}
-              indent
-            />
-          )}
-          {result.totalDividendIncome > 0 && (
-            <SummaryRow
-              label="Dividend Income"
-              value={result.totalDividendIncome}
-              indent
-            />
-          )}
-          {result.totalOtherIncome > 0 && (
-            <SummaryRow
-              label="Other Income"
-              value={result.totalOtherIncome}
-              indent
-            />
-          )}
-          <SummaryRow
-            label="Total Gross Income"
-            value={result.totalGrossIncome}
-            bold
-          />
-        </div>
-      </div>
-
-      {/* Allowances */}
-      <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xs p-5">
-        <h3 className="font-semibold text-gray-800 dark:text-gray-100 mb-3">
-          Allowances &amp; Reliefs Applied
-        </h3>
-        <div className="divide-y divide-gray-100 dark:divide-gray-800">
-          <SummaryRow
-            label="Personal Allowance"
-            value={result.personalAllowance}
-            indent
-          />
-          {result.blindPersonsAllowance > 0 && (
-            <SummaryRow
-              label="Blind Person's Allowance"
-              value={result.blindPersonsAllowance}
-              indent
-            />
-          )}
-          {result.propertyAllowanceApplied > 0 && (
-            <SummaryRow
-              label="Property Allowance"
-              value={result.propertyAllowanceApplied}
-              indent
-            />
-          )}
-          {result.tradingAllowanceApplied > 0 && (
-            <SummaryRow
-              label="Trading Allowance"
-              value={result.tradingAllowanceApplied}
-              indent
-            />
-          )}
-          {result.personalSavingsAllowance > 0 && (
-            <SummaryRow
-              label="Personal Savings Allowance"
-              value={result.personalSavingsAllowance}
-              indent
-            />
-          )}
-          {result.savingsStarterRateAllowance > 0 && (
-            <SummaryRow
-              label="Savings Starter Rate Band"
-              value={result.savingsStarterRateAllowance}
-              indent
-            />
-          )}
-          {result.dividendAllowance > 0 && (
-            <SummaryRow
-              label="Dividend Allowance"
-              value={result.dividendAllowance}
-              indent
-            />
-          )}
-          {result.giftAidHigherRateRelief > 0 && (
-            <SummaryRow
-              label="Gift Aid relief (via extended basic rate band)"
-              value={result.giftAidHigherRateRelief}
-              indent
-            />
-          )}
-          <SummaryRow
-            label="Taxable Income"
-            value={result.totalTaxableIncome}
-            bold
-          />
-        </div>
-      </div>
-
-      {/* Tax calculation */}
-      <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xs p-5">
-        <button
-          type="button"
-          onClick={() => setShowBands(!showBands)}
-          aria-expanded={showBands}
-          className="w-full flex items-center justify-between"
-        >
-          <h3 className="font-semibold text-gray-800 dark:text-gray-100">
-            Income Tax Calculation
-          </h3>
-          {showBands ? (
-            <ChevronDown size={18} className="text-gray-400 dark:text-gray-500" />
-          ) : (
-            <ChevronRight size={18} className="text-gray-400 dark:text-gray-500" />
-          )}
-        </button>
-
-        {showBands && (
-          <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800">
-            <BandTable
-              bands={result.nonSavingsBands}
-              title="Non-Savings Income"
-            />
-            <BandTable bands={result.savingsBands} title="Savings Income" />
-            <BandTable bands={result.dividendBands} title="Dividend Income" />
-          </div>
-        )}
-
-        <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800 divide-y divide-gray-100 dark:divide-gray-800">
-          {result.incomeTaxNonSavings > 0 && (
-            <SummaryRow
-              label="Tax on Employment/Other"
-              value={result.incomeTaxNonSavings}
-              indent
-            />
-          )}
-          {result.incomeTaxSavings > 0 && (
-            <SummaryRow
-              label="Tax on Savings"
-              value={result.incomeTaxSavings}
-              indent
-            />
-          )}
-          {result.incomeTaxDividends > 0 && (
-            <SummaryRow
-              label="Tax on Dividends"
-              value={result.incomeTaxDividends}
-              indent
-            />
-          )}
-          {result.mortgageInterestRelief > 0 && (
-            <SummaryRow
-              label="Less: Mortgage Interest Tax Credit"
-              value={-result.mortgageInterestRelief}
-              indent
-            />
-          )}
-          {result.marriageAllowanceSaving > 0 && (
-            <SummaryRow
-              label="Less: Marriage Allowance Credit"
-              value={-result.marriageAllowanceSaving}
-              indent
-            />
-          )}
-          {result.taxCodeAdjustment > 0 && (
-            <SummaryRow
-              label="Plus: Underpaid tax in your code"
-              value={result.taxCodeAdjustment}
-              indent
-            />
-          )}
-          <SummaryRow
-            label="Total Income Tax"
-            value={result.totalIncomeTax}
-            bold
-            highlight
-          />
-        </div>
-      </div>
-
-      {/* NI */}
-      <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xs p-5">
-        <h3 className="font-semibold text-gray-800 dark:text-gray-100 mb-3">National Insurance</h3>
-        <div className="divide-y divide-gray-100 dark:divide-gray-800">
-          {result.employeeNI > 0 && (
-            <SummaryRow
-              label="Class 1 Employee NI"
-              value={result.employeeNI}
-              indent
-            />
-          )}
-          {result.class4NI > 0 && (
-            <SummaryRow
-              label="Class 4 NI (Self-Employed)"
-              value={result.class4NI}
-              indent
-            />
-          )}
-          {result.class2NI > 0 && (
-            <SummaryRow label="Class 2 NI" value={result.class2NI} indent />
-          )}
-          <SummaryRow
-            label="Total National Insurance"
-            value={result.class4NI + result.class2NI + result.employeeNI}
-            bold
-            highlight
-          />
-        </div>
-      </div>
-
-      {/* Student loans */}
-      {result.studentLoanRepayments.total > 0 && (
-        <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xs p-5">
-          <h3 className="font-semibold text-gray-800 dark:text-gray-100 mb-3">
-            Student Loan Repayments
-          </h3>
-          <div className="divide-y divide-gray-100 dark:divide-gray-800">
-            {result.studentLoanRepayments.plan1 > 0 && (
-              <SummaryRow
-                label="Plan 1"
-                value={result.studentLoanRepayments.plan1}
-                indent
-              />
-            )}
-            {result.studentLoanRepayments.plan2 > 0 && (
-              <SummaryRow
-                label="Plan 2"
-                value={result.studentLoanRepayments.plan2}
-                indent
-              />
-            )}
-            {result.studentLoanRepayments.plan4 > 0 && (
-              <SummaryRow
-                label="Plan 4"
-                value={result.studentLoanRepayments.plan4}
-                indent
-              />
-            )}
-            {result.studentLoanRepayments.plan5 > 0 && (
-              <SummaryRow
-                label="Plan 5"
-                value={result.studentLoanRepayments.plan5}
-                indent
-              />
-            )}
-            {result.studentLoanRepayments.postgraduate > 0 && (
-              <SummaryRow
-                label="Postgraduate"
-                value={result.studentLoanRepayments.postgraduate}
-                indent
-              />
-            )}
-            <SummaryRow
-              label="Total Student Loan"
-              value={result.studentLoanRepayments.total}
-              bold
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Final bill */}
-      <div className="rounded-xl border-2 border-blue-500 bg-blue-50 dark:bg-blue-950/40 p-5">
-        <h3 className="font-semibold text-blue-800 dark:text-blue-200 mb-3">
-          Total Tax Liability
-        </h3>
-        <div className="divide-y divide-blue-200 dark:divide-blue-900/60">
-          <SummaryRow label="Income Tax" value={result.totalIncomeTax} />
-          <SummaryRow
-            label="National Insurance"
-            value={result.class4NI + result.class2NI + result.employeeNI}
-          />
-          {result.studentLoanRepayments.total > 0 && (
-            <SummaryRow
-              label="Student Loan Repayments"
-              value={result.studentLoanRepayments.total}
-            />
-          )}
-          <div className="flex justify-between pt-3 mt-1">
-            <span className="font-bold text-blue-900 dark:text-blue-100 text-lg">Total Due</span>
-            <span className="font-bold text-blue-900 dark:text-blue-100 text-lg">
-              £{fmt(result.totalTaxDue)}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* PAYE paid & balance */}
-      {result.taxPaidAtSource > 0 && (
-        <div className={`rounded-xl border-2 p-5 ${result.taxOwedOrRefunded >= 0 ? 'border-orange-400 dark:border-orange-600 bg-orange-50 dark:bg-orange-950/40' : 'border-green-400 dark:border-green-600 bg-green-50 dark:bg-green-950/40'}`}>
-          <h3 className={`font-semibold mb-3 ${result.taxOwedOrRefunded >= 0 ? 'text-orange-800 dark:text-orange-200' : 'text-green-800 dark:text-green-200'}`}>
-            PAYE vs Self Assessment
-          </h3>
-          <div className={`space-y-2 text-sm divide-y ${result.taxOwedOrRefunded >= 0 ? 'divide-orange-200 dark:divide-orange-900/60' : 'divide-green-200 dark:divide-green-900/60'}`}>
-            <div className="flex justify-between pb-2">
-              <span className={result.taxOwedOrRefunded >= 0 ? 'text-orange-800 dark:text-orange-200' : 'text-green-800 dark:text-green-200'}>Self Assessment liability</span>
-              <span className="font-semibold">£{fmt(result.selfAssessmentLiability)}</span>
-            </div>
-            <div className="flex justify-between py-2">
-              <span className={result.taxOwedOrRefunded >= 0 ? 'text-orange-800 dark:text-orange-200' : 'text-green-800 dark:text-green-200'}>Tax paid via PAYE</span>
-              <span className="font-semibold">−£{fmt(result.taxPaidAtSource)}</span>
-            </div>
-            <div className="flex justify-between pt-2">
-              <span className={`font-bold text-lg ${result.taxOwedOrRefunded >= 0 ? 'text-orange-900 dark:text-orange-100' : 'text-green-900 dark:text-green-100'}`}>
-                {result.taxOwedOrRefunded >= 0 ? 'Still owed to HMRC' : 'Refund due'}
-              </span>
-              <span className={`font-bold text-lg ${result.taxOwedOrRefunded >= 0 ? 'text-orange-900 dark:text-orange-100' : 'text-green-900 dark:text-green-100'}`}>
-                £{fmt(Math.abs(result.taxOwedOrRefunded))}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Payments on account */}
-      {result.firstPaymentOnAccount > 0 && (
-        <div className="rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 p-5">
-          <h3 className="font-semibold text-amber-800 dark:text-amber-200 mb-2">
-            Payments on Account
-          </h3>
-          <p className="text-xs text-amber-700 dark:text-amber-300 mb-3">
-            Your SA tax bill exceeds £1,000 so HMRC requires advance payments on
-            account for the next tax year.
-          </p>
-          <div className="space-y-1.5 text-sm">
-            <div className="flex justify-between">
-              <span className="text-amber-800 dark:text-amber-200">
-                1st payment on account (31 Jan)
-              </span>
-              <span className="font-semibold text-amber-900 dark:text-amber-100">
-                £{fmt(result.firstPaymentOnAccount)}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-amber-800 dark:text-amber-200">
-                2nd payment on account (31 Jul)
-              </span>
-              <span className="font-semibold text-amber-900 dark:text-amber-100">
-                £{fmt(result.secondPaymentOnAccount)}
-              </span>
-            </div>
-            <div className="flex justify-between border-t border-amber-200 dark:border-amber-900/60 pt-1.5 mt-1.5">
-              <span className="font-bold text-amber-900 dark:text-amber-100">
-                Total cash needed by 31 Jan
-              </span>
-              <span className="font-bold text-amber-900 dark:text-amber-100">
-                £{fmt(netDueNow + result.firstPaymentOnAccount)}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Notes & Warnings */}
-      {result.warnings.length > 0 && (
-        <div className="rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 p-4 space-y-2">
-          {result.warnings.map((w, i) => (
-            <div key={i} className="flex gap-2 text-sm text-red-700 dark:text-red-300">
-              <AlertTriangle
-                size={16}
-                className="shrink-0 mt-0.5 text-red-500 dark:text-red-400"
-              />
-              <span>{w}</span>
-            </div>
-          ))}
-        </div>
-      )}
-      {result.notes.length > 0 && (
-        <div className="rounded-xl border border-blue-200 dark:border-blue-900/60 bg-blue-50 dark:bg-blue-950/40 p-4 space-y-2">
-          {result.notes.map((n, i) => (
-            <div key={i} className="flex gap-2 text-sm text-blue-700 dark:text-blue-300">
-              <Info size={16} className="shrink-0 mt-0.5 text-blue-500 dark:text-blue-400" />
-              <span>{n}</span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <p className="text-xs text-gray-400 dark:text-gray-500 text-center">
-        This calculator provides estimates only. Always verify with HMRC or a
-        qualified accountant. Figures are based on published HMRC rates for the{" "}
-        {formatTaxYear(taxYear)} tax year.
+    <div className="flex flex-col gap-5">
+      <BalancePanel ref={balanceRef} result={result} taxYear={taxYear} />
+      <Statement result={result} taxYear={taxYear} />
+      <Messages result={result} />
+      <p className="text-sm text-muted">
+        This is an estimate using HMRC's published rates for{" "}
+        {formatTaxYear(taxYear)}. Check it against your HMRC tax calculation or
+        with an accountant before you rely on it.
       </p>
+      {/* Room for the mobile balance bar so it never covers the last line. */}
+      <div aria-hidden="true" className="h-16 lg:hidden" />
+      <MobileBalanceBar result={result} hidden={balanceInView} />
     </div>
   );
 }
 
-function StatCard({
+function BalancePanel({
+  ref,
+  result,
+  taxYear,
+}: Props & { ref: React.Ref<HTMLElement> }) {
+  const outcome = balanceOutcome(result);
+  const dates = paymentDeadlines(taxYear);
+  const poa = result.firstPaymentOnAccount;
+  const paye = result.taxPaidAtSource;
+  const shareOfIncome = result.effectiveTaxRate.toFixed(1);
+  const pencePerPound = Math.round(result.marginalRate * 100);
+
+  return (
+    <section
+      ref={ref}
+      id="balance"
+      aria-labelledby="balance-heading"
+      className="scroll-mt-4 rounded-lg bg-tint p-5 sm:p-6"
+    >
+      <h2 id="balance-heading" className="text-base font-semibold text-muted">
+        Your {formatTaxYear(taxYear)} balance
+      </h2>
+      <p className="mt-3 text-lg font-semibold">{OUTCOME_LABEL[outcome.kind]}</p>
+      <p
+        className={`figures mt-1 text-5xl font-bold leading-none tracking-tight sm:text-6xl ${
+          outcome.kind === "refund" ? "text-accent" : "text-ink"
+        }`}
+      >
+        {money(outcome.amount)}
+      </p>
+      {paye > 0 && (
+        <p className="mt-3 text-sm text-muted">
+          After the <span className="figures">{money(paye)}</span> your
+          employer already took through PAYE.
+        </p>
+      )}
+
+      {outcome.kind === "owe" && (
+        <ol className="mt-5 border-t border-ink/15">
+          <PaymentDate
+            date={dates.january}
+            amount={outcome.amount + poa}
+            parts={
+              poa > 0
+                ? [
+                    [`${formatTaxYear(taxYear)} balance`, outcome.amount],
+                    [`1st payment on account for ${dates.nextTaxYear}`, poa],
+                  ]
+                : [[`${formatTaxYear(taxYear)} balance`, outcome.amount]]
+            }
+          />
+          {poa > 0 && (
+            <PaymentDate
+              date={dates.july}
+              amount={result.secondPaymentOnAccount}
+              parts={[
+                [
+                  `2nd payment on account for ${dates.nextTaxYear}`,
+                  result.secondPaymentOnAccount,
+                ],
+              ]}
+            />
+          )}
+        </ol>
+      )}
+      {outcome.kind === "owe" && poa > 0 && (
+        <p className="mt-3 text-sm text-muted">
+          Payments on account are advance payments towards next year's bill,
+          each half of this year's. HMRC asks for them because £1,000 or more
+          of this year's tax wasn't taken through PAYE.
+        </p>
+      )}
+      {outcome.kind === "refund" && (
+        <p className="mt-4 text-sm">
+          HMRC usually repays you once it has processed your return. The
+          deadline to file online is {dates.january}.
+        </p>
+      )}
+      {outcome.kind === "none" && (
+        <p className="mt-4 text-sm">
+          {paye > 0
+            ? "The tax already taken through PAYE covers your bill."
+            : "Your income is covered by your allowances."}
+        </p>
+      )}
+
+      <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-ink/15 pt-4 text-sm">
+        <div>
+          <dt className="text-muted">
+            {result.studentLoanRepayments.total > 0
+              ? "Share of your income paid in tax, NI and student loans"
+              : "Share of your income paid in tax and NI"}
+          </dt>
+          <dd className="figures mt-0.5 text-xl font-bold">{shareOfIncome}%</dd>
+        </div>
+        <div>
+          <dt className="text-muted">Income tax on your next £1</dt>
+          <dd className="figures mt-0.5 text-xl font-bold">{pencePerPound}p</dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
+function PaymentDate({
+  date,
+  amount,
+  parts,
+}: {
+  date: string;
+  amount: number;
+  parts: [string, number][];
+}) {
+  return (
+    <li className="border-b border-ink/15 py-3">
+      <div className="flex items-baseline justify-between gap-4">
+        <span className="font-semibold">Pay by {date}</span>
+        <span className="figures text-lg font-bold">{money(amount)}</span>
+      </div>
+      {parts.length > 1 && (
+        <ul className="mt-1 space-y-0.5 text-sm text-muted">
+          {parts.map(([label, value]) => (
+            <li key={label} className="flex justify-between gap-4">
+              <span>{label}</span>
+              <span className="figures">{money(value)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {parts.length === 1 && (
+        <p className="mt-0.5 text-sm text-muted">{parts[0][0]}</p>
+      )}
+    </li>
+  );
+}
+
+/**
+ * The working, laid out like HMRC's own tax calculation: income, less
+ * allowances, tax by type, then what's already been paid, down to the balance.
+ */
+function Statement({ result, taxYear }: Props) {
+  const outcome = balanceOutcome(result);
+  const loans = result.studentLoanRepayments;
+  const saNI = result.class4NI + result.class2NI;
+  const allNI = saNI + result.employeeNI;
+
+  return (
+    <section
+      aria-labelledby="statement-heading"
+      className="rounded-lg border border-rule bg-sheet p-5 sm:p-6"
+    >
+      <h2 id="statement-heading" className="text-lg font-bold">
+        How it's worked out
+      </h2>
+
+      <Group title="Income">
+        <Line label="Employment" value={result.totalEmploymentIncome} hideZero />
+        <Line label="Self-employment profit" value={result.totalSelfEmploymentProfit} hideZero />
+        <Line label="UK property" value={result.totalPropertyIncome} hideZero />
+        <Line label="Savings interest" value={result.totalSavingsIncome} hideZero />
+        <Line label="Dividends" value={result.totalDividendIncome} hideZero />
+        <Line label="Other income" value={result.totalOtherIncome} hideZero />
+        <Total label="Total income" value={result.totalGrossIncome} />
+      </Group>
+
+      <Group title="Allowances">
+        <Line label="Personal Allowance" value={result.personalAllowance} />
+        <Line label="Blind Person's Allowance" value={result.blindPersonsAllowance} hideZero />
+        <Line label="Property allowance" value={result.propertyAllowanceApplied} hideZero />
+        <Line label="Trading allowance" value={result.tradingAllowanceApplied} hideZero />
+        <Line label="Personal Savings Allowance" value={result.personalSavingsAllowance} hideZero />
+        <Line label="Starting rate for savings" value={result.savingsStarterRateAllowance} hideZero />
+        <Line label="Dividend Allowance" value={result.dividendAllowance} hideZero />
+        <Line
+          label="Basic rate band extended for Gift Aid"
+          value={result.giftAidHigherRateRelief}
+          hideZero
+        />
+        <Total label="Taxable income" value={result.totalTaxableIncome} />
+      </Group>
+
+      <Group title="Income tax">
+        <Line label="On pay, profits and other income" value={result.incomeTaxNonSavings} hideZero />
+        <Line label="On savings interest" value={result.incomeTaxSavings} hideZero />
+        <Line label="On dividends" value={result.incomeTaxDividends} hideZero />
+        <Line
+          label="Less mortgage interest tax credit"
+          value={-result.mortgageInterestRelief}
+          hideZero
+        />
+        <Line
+          label="Less Marriage Allowance"
+          value={-result.marriageAllowanceSaving}
+          hideZero
+        />
+        <Line
+          label="Plus underpaid tax collected through your code"
+          value={result.taxCodeAdjustment}
+          hideZero
+        />
+        <BandBreakdown result={result} />
+        <Total label="Income tax" value={result.totalIncomeTax} />
+      </Group>
+
+      {allNI > 0 && (
+        <Group title="National Insurance">
+          <Line
+            label="Class 1, taken through payroll"
+            value={result.employeeNI}
+            hideZero
+          />
+          <Line label="Class 4 on self-employed profits" value={result.class4NI} hideZero />
+          <Line label="Class 2" value={result.class2NI} hideZero />
+          <Total label="National Insurance" value={allNI} />
+          {result.employeeNI > 0 && (
+            <p className="mt-2 text-sm text-muted">
+              Class 1 is settled through your payslips, so it isn't part of
+              your Self Assessment bill below.
+            </p>
+          )}
+        </Group>
+      )}
+
+      {loans.total > 0 && (
+        <Group title="Student loan repayments">
+          <Line label="Plan 1" value={loans.plan1} hideZero />
+          <Line label="Plan 2" value={loans.plan2} hideZero />
+          <Line label="Plan 4" value={loans.plan4} hideZero />
+          <Line label="Plan 5" value={loans.plan5} hideZero />
+          <Line label="Postgraduate loan" value={loans.postgraduate} hideZero />
+          <Total label="Student loan repayments" value={loans.total} />
+        </Group>
+      )}
+
+      <Group title={`Your ${formatTaxYear(taxYear)} bill`}>
+        <Line label="Income tax" value={result.totalIncomeTax} />
+        <Line label="Class 2 and 4 National Insurance" value={saNI} hideZero />
+        <Line label="Student loan repayments" value={loans.total} hideZero />
+        <Total label="Self Assessment bill" value={result.selfAssessmentLiability} />
+        <Line label="Less tax taken through PAYE" value={-result.taxPaidAtSource} hideZero />
+        <div className="mt-1 flex items-baseline justify-between gap-4 border-b-4 border-double border-ink py-2 text-lg font-bold">
+          <span>{OUTCOME_LABEL[outcome.kind]}</span>
+          <span className={`figures ${outcome.kind === "refund" ? "text-accent" : ""}`}>
+            {money(outcome.amount)}
+          </span>
+        </div>
+      </Group>
+    </section>
+  );
+}
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="mt-6">
+      <h3 className="mb-1 font-bold">{title}</h3>
+      {children}
+    </div>
+  );
+}
+
+function Line({
   label,
   value,
-  color,
+  hideZero = false,
 }: {
   label: string;
   value: number;
-  color: string;
+  hideZero?: boolean;
 }) {
-  const colors: Record<string, string> = {
-    blue: "bg-blue-50 dark:bg-blue-950/40 border-blue-200 dark:border-blue-900/60 text-blue-900 dark:text-blue-100",
-    red: "bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900/60 text-red-900 dark:text-red-100",
-    orange: "bg-orange-50 dark:bg-orange-950/40 border-orange-200 dark:border-orange-900/60 text-orange-900 dark:text-orange-100",
-    purple: "bg-purple-50 dark:bg-purple-950/40 border-purple-200 dark:border-purple-900/60 text-purple-900 dark:text-purple-100",
-  };
+  if (hideZero && Math.abs(value) < 0.005) return null;
   return (
-    <div className={`rounded-xl border p-4 ${colors[color]}`}>
-      <p className="text-xs opacity-70 font-medium">{label}</p>
-      <p className="text-lg font-bold mt-1">
-        £
-        {value.toLocaleString("en-GB", {
-          minimumFractionDigits: 0,
-          maximumFractionDigits: 0,
-        })}
-      </p>
+    <div className="flex items-baseline justify-between gap-4 py-1 text-sm">
+      <span className="text-muted">{label}</span>
+      <span className="figures whitespace-nowrap">{money(value)}</span>
     </div>
   );
+}
+
+function Total({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="mt-1 flex items-baseline justify-between gap-4 border-t border-ink/30 py-1.5 font-semibold">
+      <span>{label}</span>
+      <span className="figures whitespace-nowrap">{money(value)}</span>
+    </div>
+  );
+}
+
+function BandBreakdown({ result }: { result: TaxCalculationResult }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const groups: [string, TaxBandResult[]][] = [
+    ["Pay, profits and other income", result.nonSavingsBands],
+    ["Savings interest", result.savingsBands],
+    ["Dividends", result.dividendBands],
+  ];
+  if (groups.every(([, bands]) => bands.length === 0)) return null;
+
+  return (
+    <div className="py-1">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-controls={id}
+        className="inline-flex items-center gap-1 rounded-sm text-sm font-semibold text-accent hover:text-accent-strong"
+      >
+        <ChevronDown
+          size={16}
+          aria-hidden="true"
+          className={`transition-transform ${open ? "" : "-rotate-90"}`}
+        />
+        {open ? "Hide tax by band" : "Show tax by band"}
+      </button>
+      {open && (
+        <div id={id} className="mt-2 space-y-3 rounded-md bg-well p-3">
+          {groups.map(([title, bands]) =>
+            bands.length === 0 ? null : (
+              <div key={title}>
+                <p className="text-sm font-semibold">{title}</p>
+                {bands.map((b) => (
+                  <div
+                    key={b.name}
+                    className="flex items-baseline justify-between gap-4 py-0.5 text-sm"
+                  >
+                    <span className="text-muted">
+                      {b.name} on <span className="figures">{money(b.income)}</span>
+                    </span>
+                    <span className="figures whitespace-nowrap">{money(b.tax)}</span>
+                  </div>
+                ))}
+              </div>
+            ),
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Messages({ result }: { result: TaxCalculationResult }) {
+  if (result.warnings.length === 0 && result.notes.length === 0) return null;
+  return (
+    <div className="space-y-3">
+      {result.warnings.length > 0 && (
+        <ul className="space-y-2 rounded-lg bg-caution-soft p-4 text-sm text-caution">
+          {result.warnings.map((w) => (
+            <li key={w} className="flex gap-2">
+              <AlertTriangle size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
+              <span>{w}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {result.notes.length > 0 && (
+        <ul className="space-y-2 rounded-lg border border-rule bg-sheet p-4 text-sm">
+          {result.notes.map((n) => (
+            <li key={n} className="flex gap-2">
+              <Info size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-muted" />
+              <span>{n}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/**
+ * On small screens the results sit below the form, so this bar keeps the
+ * balance in view while you fill it in. It hides once the full panel is on
+ * screen.
+ */
+function MobileBalanceBar({
+  result,
+  hidden,
+}: {
+  result: TaxCalculationResult;
+  hidden: boolean;
+}) {
+  const outcome = balanceOutcome(result);
+  if (hidden) return null;
+  return (
+    <a
+      href="#balance"
+      className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-4 border-t border-rule bg-sheet px-4 py-3 shadow-[0_-4px_16px_rgb(0_0_0/0.08)] lg:hidden"
+    >
+      <span className="font-semibold">{OUTCOME_LABEL[outcome.kind]}</span>
+      <span
+        className={`figures text-xl font-bold ${outcome.kind === "refund" ? "text-accent" : ""}`}
+      >
+        {money(outcome.amount)}
+      </span>
+    </a>
+  );
+}
+
+/** Whether the element is at least partly on screen. */
+function useInView(ref: React.RefObject<HTMLElement | null>) {
+  const [inView, setInView] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setInView(entry.isIntersecting),
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return inView;
 }

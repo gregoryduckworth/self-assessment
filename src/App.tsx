@@ -1,5 +1,4 @@
 import { useCallback, useState, useMemo } from "react";
-import { Calculator } from "lucide-react";
 import type { SelfAssessmentInputs, TaxYear } from "./types/tax";
 import { DEFAULT_INPUTS, DEFAULT_SECTIONS } from "./data/defaults";
 import {
@@ -92,28 +91,18 @@ export default function App() {
   const hasAnyIncome = result.totalGrossIncome > 0;
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-      {/* Header */}
-      <header className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center gap-3">
-          <div className="bg-blue-600 rounded-lg p-2">
-            <Calculator size={24} className="text-white" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-gray-900 dark:text-gray-50">
-              UK Self Assessment Calculator
+    <div className="min-h-screen">
+      <header className="border-b border-rule bg-sheet">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 pt-5 pb-3 sm:px-6">
+          <div className="mr-auto">
+            <h1 className="text-xl font-bold sm:text-2xl">
+              Self Assessment calculator
             </h1>
-            <p className="hidden sm:block text-sm text-gray-500 dark:text-gray-400">
-              Based on HMRC rates — accurate estimates for your SA return
+            <p className="text-sm text-muted">
+              Estimate your UK tax bill and when it's due
             </p>
           </div>
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-            <SaveControls
-              status={autosave.status}
-              canClear={autosave.hasSavedCopy}
-              onClear={clearSaved}
-            />
-            <ThemeToggle />
+          <div className="flex flex-wrap items-center gap-3">
             <label htmlFor="tax-year" className="sr-only">
               Tax year
             </label>
@@ -121,119 +110,105 @@ export default function App() {
               id="tax-year"
               value={inputs.taxYear}
               onChange={(e) => set("taxYear", e.target.value as TaxYear)}
-              className="rounded-md border border-gray-300 dark:border-gray-700 px-3 py-1.5 text-sm font-medium bg-white dark:bg-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-hidden"
+              className="figures rounded-md border border-rule bg-sheet px-3 py-2 text-base font-semibold"
             >
               {TAX_YEARS.map((year) => (
                 <option key={year} value={year}>
-                  Tax Year {formatTaxYear(year)}
+                  {formatTaxYear(year)} tax year
                 </option>
               ))}
             </select>
+            <ThemeToggle />
           </div>
         </div>
 
-        {/* Tab nav */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex gap-4 border-t border-gray-100 dark:border-gray-800">
-          {(["calculator", "changes"] as const).map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              aria-current={activeTab === tab ? "page" : undefined}
-              className={`px-1 py-2.5 text-sm font-medium border-b-2 transition ${
-                activeTab === tab
-                  ? "border-blue-600 text-blue-600 dark:text-blue-400"
-                  : "border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-100"
-              }`}
-            >
-              {tab === "calculator"
-                ? "Calculator"
-                : "Tax Changes"}
-            </button>
-          ))}
+        <div className="mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-x-6 px-4 sm:px-6">
+          <nav aria-label="Sections" className="flex gap-6">
+            {(
+              [
+                ["calculator", "Calculator"],
+                ["changes", "Tax changes"],
+              ] as const
+            ).map(([tab, label]) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setActiveTab(tab)}
+                aria-current={activeTab === tab ? "page" : undefined}
+                className={`-mb-px border-b-[3px] py-2.5 text-base font-semibold transition-colors ${
+                  activeTab === tab
+                    ? "border-accent text-ink"
+                    : "border-transparent text-muted hover:text-ink"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+          <div className="py-2">
+            <SaveControls
+              status={autosave.status}
+              canClear={autosave.hasSavedCopy}
+              onClear={clearSaved}
+            />
+          </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         {activeTab === "changes" ? (
-          <TaxChangesPanel
-            key={inputs.taxYear}
-            initialYear={inputs.taxYear}
-          />
+          <TaxChangesPanel year={inputs.taxYear} />
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Inputs column */}
-            <div className="space-y-4">
-              {/* Tax code */}
-              <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xs p-5">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="space-y-4 lg:col-span-7">
+              <section
+                aria-label="Tax code"
+                className="rounded-lg border border-rule bg-sheet p-5"
+              >
                 <TaxCodeInput
                   value={inputs.taxCode}
                   onChange={(v) => set("taxCode", v)}
                 />
-              </div>
+              </section>
 
-              {/* Always-on: employment */}
-              <Section title="Employment Income" defaultOpen={true}>
+              <Section title="Employment" defaultOpen>
                 <EmploymentSection
                   value={inputs.employment}
                   onChange={(v) => set("employment", v)}
                 />
               </Section>
 
-              {/* Section picker */}
-              <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-xs p-5">
-                <p className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-3">
+              <fieldset className="rounded-lg border border-rule bg-sheet p-5">
+                <legend className="float-left mb-1 text-lg font-bold">
                   What else applies to you?
+                </legend>
+                <p className="clear-left mb-4 text-sm text-muted">
+                  Each one you choose adds its own section below.
                 </p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {(
-                    [
-                      { key: "selfEmployment", label: "Self-Employment" },
-                      { key: "property", label: "Property Income" },
-                      { key: "savings", label: "Savings & Investments" },
-                      { key: "otherIncome", label: "Other Income" },
-                      { key: "deductions", label: "Reliefs & Deductions" },
-                      { key: "studentLoan", label: "Student Loan" },
-                    ] as { key: keyof typeof enabled; label: string }[]
-                  ).map(({ key, label }) => (
-                    <button
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {OPTIONAL_SECTIONS.map(({ key, label }) => (
+                    <label
                       key={key}
-                      type="button"
-                      aria-pressed={enabled[key]}
-                      onClick={() => toggleSection(key)}
-                      className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium transition ${
+                      className={`flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2.5 text-base font-semibold transition-colors ${
                         enabled[key]
-                          ? "bg-blue-600 border-blue-600 text-white"
-                          : "bg-white dark:bg-gray-900 border-gray-300 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:border-blue-400 hover:text-blue-600 dark:hover:text-blue-400"
+                          ? "border-accent bg-tint"
+                          : "border-rule hover:border-accent"
                       }`}
                     >
-                      <span
-                        aria-hidden="true"
-                        className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
-                          enabled[key]
-                            ? "bg-white border-white"
-                            : "border-gray-400 dark:border-gray-500"
-                        }`}
-                      >
-                        {enabled[key] && (
-                          <svg
-                            viewBox="0 0 12 12"
-                            className="w-3 h-3 text-blue-600"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                          >
-                            <polyline points="1,6 4,9 11,2" />
-                          </svg>
-                        )}
-                      </span>
+                      <input
+                        type="checkbox"
+                        checked={enabled[key]}
+                        onChange={() => toggleSection(key)}
+                        className="size-5 shrink-0 cursor-pointer"
+                      />
                       {label}
-                    </button>
+                    </label>
                   ))}
                 </div>
-              </div>
+              </fieldset>
 
               {enabled.selfEmployment && (
-                <Section title="Self-Employment Income" defaultOpen>
+                <Section title="Self-employment" defaultOpen>
                   <SelfEmploymentSection
                     value={inputs.selfEmployment}
                     onChange={(v) => set("selfEmployment", v)}
@@ -243,7 +218,7 @@ export default function App() {
               )}
 
               {enabled.property && (
-                <Section title="UK Property Income" defaultOpen>
+                <Section title="UK property" defaultOpen>
                   <PropertySection
                     value={inputs.property}
                     onChange={(v) => set("property", v)}
@@ -254,7 +229,7 @@ export default function App() {
               )}
 
               {enabled.savings && (
-                <Section title="Savings & Investments" defaultOpen>
+                <Section title="Savings and investments" defaultOpen>
                   <SavingsSection
                     value={inputs.savings}
                     onChange={(v) => set("savings", v)}
@@ -265,7 +240,7 @@ export default function App() {
               )}
 
               {enabled.otherIncome && (
-                <Section title="Other Income" defaultOpen>
+                <Section title="Other income" defaultOpen>
                   <OtherIncomeSection
                     value={inputs.other}
                     onChange={(v) => set("other", v)}
@@ -275,7 +250,7 @@ export default function App() {
               )}
 
               {enabled.deductions && (
-                <Section title="Reliefs & Deductions" defaultOpen>
+                <Section title="Reliefs and deductions" defaultOpen>
                   <DeductionsSection
                     value={inputs.deductions}
                     onChange={(v) => set("deductions", v)}
@@ -286,7 +261,7 @@ export default function App() {
               )}
 
               {enabled.studentLoan && (
-                <Section title="Student Loans" defaultOpen>
+                <Section title="Student loans" defaultOpen>
                   <StudentLoanSection
                     value={inputs.studentLoan}
                     onChange={(v) => set("studentLoan", v)}
@@ -296,30 +271,40 @@ export default function App() {
               )}
             </div>
 
-            {/* Results column */}
-            <div>
-              <div className="lg:sticky lg:top-6">
-                {hasAnyIncome ? (
-                  <ResultsPanel result={result} taxYear={inputs.taxYear} />
-                ) : (
-                  <div className="rounded-xl border-2 border-dashed border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-12 text-center">
-                    <Calculator
-                      size={40}
-                      className="text-gray-300 dark:text-gray-600 mx-auto mb-3"
-                    />
-                    <p className="text-gray-500 dark:text-gray-400 font-medium">
-                      Enter your income details
-                    </p>
-                    <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">
-                      Results will appear here as you fill in the form
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
+            {/*
+              On wide screens the results stay in view while you scroll the
+              form, and scroll on their own when they're taller than the
+              window, so the whole statement can always be reached.
+            */}
+            <aside
+              aria-label="Results"
+              className="lg:col-span-5 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:-mr-2 lg:pr-2"
+            >
+              {hasAnyIncome ? (
+                <ResultsPanel result={result} taxYear={inputs.taxYear} />
+              ) : (
+                <div className="rounded-lg border-2 border-dashed border-rule p-8">
+                  <h2 className="text-lg font-bold">Your balance shows here</h2>
+                  <p className="mt-1 text-muted">
+                    Enter your taxable pay from your P60, or choose the other
+                    income you had, and you'll see what you owe or are owed as
+                    you type.
+                  </p>
+                </div>
+              )}
+            </aside>
           </div>
         )}
       </main>
     </div>
   );
 }
+
+const OPTIONAL_SECTIONS: { key: keyof typeof DEFAULT_SECTIONS; label: string }[] = [
+  { key: "selfEmployment", label: "Self-employment" },
+  { key: "property", label: "UK property" },
+  { key: "savings", label: "Savings and investments" },
+  { key: "otherIncome", label: "Other income" },
+  { key: "deductions", label: "Reliefs and deductions" },
+  { key: "studentLoan", label: "Student loans" },
+];
