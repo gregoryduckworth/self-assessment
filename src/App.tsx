@@ -1,6 +1,8 @@
 import { useState, useMemo } from "react";
 import { Calculator } from "lucide-react";
 import type { SelfAssessmentInputs, TaxYear } from "./types/tax";
+import { DEFAULT_INPUTS, DEFAULT_SECTIONS } from "./data/defaults";
+import { browserStorage, loadState } from "./utils/savedState";
 import { calculateTax } from "./utils/taxCalculator";
 import { TAX_RATES_BY_YEAR, TAX_YEARS } from "./data/rates";
 import { formatTaxYear } from "./utils/format";
@@ -17,75 +19,20 @@ import { StudentLoanSection } from "./components/StudentLoanSection";
 import { ResultsPanel } from "./components/ResultsPanel";
 import { TaxChangesPanel } from "./components/TaxChangesPanel";
 import { ThemeToggle } from "./components/ThemeToggle";
-
-const DEFAULT_INPUTS: SelfAssessmentInputs = {
-  taxYear: "2025-26",
-  taxCode: { code: "1257L", additionalAllowance: 0 },
-  employment: {
-    grossSalary: 0,
-    taxPaidAtSource: 0,
-    employerPensionContribution: 0,
-    employeePensionContribution: 0,
-    benefitsInKind: 0,
-    expenses: 0,
-  },
-  selfEmployment: {
-    turnover: 0,
-    allowableExpenses: 0,
-    capitalAllowances: 0,
-    usesTradingAllowance: false,
-  },
-  property: {
-    rentReceived: 0,
-    allowableExpenses: 0,
-    mortgageInterest: 0,
-    usesPropertyAllowance: false,
-    isFurnishedHolidayLet: false,
-  },
-  savings: {
-    bankInterest: 0,
-    buildingSocietyInterest: 0,
-    ukDividends: 0,
-    foreignDividends: 0,
-    otherSavingsIncome: 0,
-  },
-  other: {
-    stateRetirementPension: 0,
-    otherPensions: 0,
-    rentalIncomeAbroad: 0,
-    capitalGains: 0,
-    miscellaneousIncome: 0,
-  },
-  deductions: {
-    giftAidDonations: 0,
-    pensionContributionsRelief: 0,
-    marriageAllowanceTransferred: 0,
-    blindPersonsAllowance: false,
-    tradingLossRelief: 0,
-  },
-  studentLoan: {
-    hasPlan1: false,
-    hasPlan2: false,
-    hasPlan4: false,
-    hasPlan5: false,
-    hasPostgraduate: false,
-  },
-  higherRateThresholdScotland: false,
-};
+import { SaveControls } from "./components/SaveControls";
 
 export default function App() {
-  const [inputs, setInputs] = useState<SelfAssessmentInputs>(DEFAULT_INPUTS);
+  // Read once: anything saved in this browser replaces the defaults.
+  const [initialSaved] = useState(() => loadState(browserStorage()));
+  const [inputs, setInputs] = useState<SelfAssessmentInputs>(
+    initialSaved?.inputs ?? DEFAULT_INPUTS,
+  );
   const [activeTab, setActiveTab] = useState<"calculator" | "changes">(
     "calculator",
   );
-  const [enabled, setEnabled] = useState({
-    selfEmployment: false,
-    property: false,
-    savings: false,
-    otherIncome: false,
-    deductions: false,
-    studentLoan: false,
-  });
+  const [enabled, setEnabled] = useState(
+    initialSaved?.enabled ?? DEFAULT_SECTIONS,
+  );
 
   const toggleSection = (key: keyof typeof enabled) =>
     setEnabled((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -137,7 +84,11 @@ export default function App() {
               Based on HMRC rates — accurate estimates for your SA return
             </p>
           </div>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+            <SaveControls
+              state={{ inputs, enabled }}
+              initialSaved={initialSaved}
+            />
             <ThemeToggle />
             <label htmlFor="tax-year" className="sr-only">
               Tax year
