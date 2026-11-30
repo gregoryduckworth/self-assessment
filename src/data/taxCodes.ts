@@ -16,76 +16,69 @@ export const TAX_CODE_GUIDE: Record<string, string> = {
   M1: "You are on an emergency tax code (Month 1 basis)",
 };
 
-export function parseTaxCode(code: string): {
+export interface ParsedTaxCode {
+  /** Allowance implied by the code; negative for K codes. */
   allowance: number;
+  /** False when the code is empty or not in a format we understand. */
+  isRecognised: boolean;
   isNonCumulative: boolean;
   isScottish: boolean;
   isWelsh: boolean;
   isKCode: boolean;
-} {
-  const upper = code.toUpperCase().trim();
+  /** NT: no tax is taken from the income this code applies to. */
+  isNoTax: boolean;
+}
+
+export function parseTaxCode(code: string): ParsedTaxCode {
+  const upper = code.toUpperCase().replace(/\s+/g, "");
   const isScottish = upper.startsWith("S");
   const isWelsh = upper.startsWith("C");
   const isNonCumulative =
     upper.endsWith("W1") || upper.endsWith("M1") || upper.endsWith("X");
 
   const stripped = upper.replace(/^[SC]/, "").replace(/(W1|M1|X)$/, "");
+  const base = { isNonCumulative, isScottish, isWelsh };
 
-  // K codes: K followed by number – reduces personal allowance
-  if (stripped.startsWith("K")) {
-    const num = parseInt(stripped.slice(1), 10);
-    if (!isNaN(num)) {
-      return {
-        allowance: -(num * 10),
-        isNonCumulative,
-        isScottish,
-        isWelsh,
-        isKCode: true,
-      };
-    }
+  // K codes: K followed by a number – income to add rather than an allowance
+  const kMatch = stripped.match(/^K(\d+)$/);
+  if (kMatch) {
     return {
-      allowance: 0,
-      isNonCumulative,
-      isScottish,
-      isWelsh,
+      ...base,
+      allowance: -(parseInt(kMatch[1], 10) * 10),
+      isRecognised: true,
       isKCode: true,
+      isNoTax: false,
     };
   }
 
-  // BR / D0 / D1 / NT / 0T codes
-  if (
-    stripped === "BR" ||
-    stripped === "D0" ||
-    stripped === "D1" ||
-    stripped === "NT" ||
-    stripped === "0T"
-  ) {
+  // BR / D0 / D1 / NT / 0T codes carry no allowance
+  if (["BR", "D0", "D1", "NT", "0T"].includes(stripped)) {
     return {
+      ...base,
       allowance: 0,
-      isNonCumulative,
-      isScottish,
-      isWelsh,
+      isRecognised: true,
       isKCode: false,
+      isNoTax: stripped === "NT",
     };
   }
 
   // Standard codes like 1257L, 1000T, etc.
-  const numMatch = stripped.match(/^(\d+)[A-Z]?$/);
+  const numMatch = stripped.match(/^(\d+)[LMNT]$/);
   if (numMatch) {
     return {
+      ...base,
       allowance: parseInt(numMatch[1], 10) * 10,
-      isNonCumulative,
-      isScottish,
-      isWelsh,
+      isRecognised: true,
       isKCode: false,
+      isNoTax: false,
     };
   }
 
   return {
-    allowance: 12570,
-    isNonCumulative,
-    isScottish,
-    isWelsh,
+    ...base,
+    allowance: 0,
+    isRecognised: false,
     isKCode: false,
+    isNoTax: false,
   };
 }

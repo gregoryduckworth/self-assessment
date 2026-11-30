@@ -6,6 +6,7 @@ import type {
   TaxRates,
 } from "../types/tax";
 import { TAX_RATES_BY_YEAR } from "../data/rates";
+import { parseTaxCode } from "../data/taxCodes";
 import { formatRate as pct } from "./format";
 
 function calcTaxOnBands(
@@ -137,29 +138,61 @@ export function calculateTax(
   // 2. PERSONAL ALLOWANCE
   // ──────────────────────────────────────────────
 
-  // Determine base personal allowance
-  let personalAllowance = rates.personalAllowance;
+  // Taper the statutory allowance by £1 for every £2 of income over £100,000
+  const taperReduction =
+    totalGrossIncome > rates.personalAllowanceTaperThreshold
+      ? Math.min(
+          rates.personalAllowance,
+          Math.floor(
+            (totalGrossIncome - rates.personalAllowanceTaperThreshold) / 2,
+          ),
+        )
+      : 0;
 
-  // Taper personal allowance if income > £100,000
-  if (totalGrossIncome > rates.personalAllowanceTaperThreshold) {
-    const excess = totalGrossIncome - rates.personalAllowanceTaperThreshold;
-    personalAllowance = Math.max(
-      0,
-      rates.personalAllowance - Math.floor(excess / 2),
+  // The tax code sets the starting allowance; the taper still applies on top.
+  // A K code (or a taper larger than the code's allowance) leaves no allowance
+  // and adds the shortfall to taxable income instead. An NT code means the
+  // employment it applies to is not taxed, and other income gets the
+  // statutory allowance.
+  const taxCode = parseTaxCode(inputs.taxCode.code);
+  const codeSetsAllowance = taxCode.isRecognised && !taxCode.isNoTax;
+  const allowanceAfterTaper =
+    (codeSetsAllowance ? taxCode.allowance : rates.personalAllowance) -
+    taperReduction;
+  const personalAllowance = Math.max(0, allowanceAfterTaper);
+  const taxCodeAddedIncome = Math.max(0, -allowanceAfterTaper);
+  const untaxedEmploymentIncome = taxCode.isNoTax ? totalEmploymentIncome : 0;
+
+  if (taxCode.isNoTax) {
+    notes.push(
+      "Tax code NT: your employment income is not taxed. Other income uses the standard Personal Allowance.",
     );
-    if (personalAllowance === 0) {
-      warnings.push(
-        "Your income exceeds £125,140 so you have no Personal Allowance.",
-      );
-    } else {
-      warnings.push(
-        `Your Personal Allowance is reduced to £${personalAllowance.toLocaleString()} due to income over £100,000.`,
-      );
-    }
+  } else if (codeSetsAllowance && taxCode.allowance !== rates.personalAllowance) {
+    const upperCode = inputs.taxCode.code.toUpperCase().trim();
+    notes.push(
+      taxCode.isKCode
+        ? `Tax code ${upperCode} adds £${(-taxCode.allowance).toLocaleString()} to your taxable income instead of giving a Personal Allowance.`
+        : `Using the £${taxCode.allowance.toLocaleString()} allowance from tax code ${upperCode} instead of the standard £${rates.personalAllowance.toLocaleString()}.`,
+    );
+  } else if (!taxCode.isRecognised && inputs.taxCode.code.trim()) {
+    warnings.push(
+      `Tax code "${inputs.taxCode.code}" wasn't recognised, so the standard £${rates.personalAllowance.toLocaleString()} Personal Allowance is used.`,
+    );
   }
 
-  // Do not override SA personal allowance from tax code, because coding
-  // adjustments are usually already reflected in PAYE tax paid on the P60.
+  if (taxCode.isScottish) {
+    warnings.push(
+      "Scottish income tax rates aren't modelled yet, so rest-of-UK rates are used.",
+    );
+  }
+
+  if (taperReduction > 0) {
+    warnings.push(
+      personalAllowance === 0
+        ? "Your income over £100,000 has used up all of your Personal Allowance."
+        : `Your Personal Allowance is reduced to £${personalAllowance.toLocaleString()} due to income over £100,000.`,
+    );
+  }
 
   // Marriage allowance
   const marriageAllowanceSaving =
@@ -177,8 +210,15 @@ export function calculateTax(
     employeePersonalPension + inputs.deductions.pensionContributionsRelief;
   // Gift aid extends the basic rate band
   const giftAidGrossed = inputs.deductions.giftAidDonations / 0.8;
-  const extendedBasicRateLimit =
-    rates.basicRateLimit + pensionRelief + giftAidGrossed;
+
+  // Band edges in taxable income (after allowances). The basic rate band is a
+  // fixed width (£37,700), so it must not move when the allowance changes.
+  const basicRateBand =
+    rates.basicRateLimit -
+    rates.personalAllowance +
+    pensionRelief +
+    giftAidGrossed;
+  const higherRateBandTop = rates.higherRateLimit;
 
   // ──────────────────────────────────────────────
   // 3. NON-SAVINGS TAXABLE INCOME
@@ -186,9 +226,13 @@ export function calculateTax(
 
   const nonSavingsGross =
     totalEmploymentIncome + seProfit + totalPropertyIncome + totalOtherIncome;
-  let taxableNonSavings = Math.max(
+  const taxableNonSavings = Math.max(
     0,
-    nonSavingsGross - personalAllowance - blindPersonsAllowanceAmount,
+    nonSavingsGross -
+      untaxedEmploymentIncome +
+      taxCodeAddedIncome -
+      personalAllowance -
+      blindPersonsAllowanceAmount,
   );
 
   // ──────────────────────────────────────────────
@@ -196,22 +240,18 @@ export function calculateTax(
   // ──────────────────────────────────────────────
 
   // Starter rate band: applies if non-savings income is below PA + £5,000
-  const nonSavingsAfterPA = Math.max(
-    0,
-    nonSavingsGross - personalAllowance - blindPersonsAllowanceAmount,
-  );
   const savingsStarterAvailable = Math.max(
     0,
-    rates.savingsStarterRateLimit - nonSavingsAfterPA,
+    rates.savingsStarterRateLimit - taxableNonSavings,
   );
 
   // Determine PSA based on marginal rate
   let marginalRateForSavings: number;
-  const nonSavingsIncomeForBanding =
-    nonSavingsGross + totalSavingsIncome + totalDividendIncome;
-  if (nonSavingsIncomeForBanding > rates.higherRateLimit) {
+  const taxableIncomeForBanding =
+    taxableNonSavings + totalSavingsIncome + totalDividendIncome;
+  if (taxableIncomeForBanding > higherRateBandTop) {
     marginalRateForSavings = rates.additionalRate;
-  } else if (nonSavingsIncomeForBanding > extendedBasicRateLimit) {
+  } else if (taxableIncomeForBanding > basicRateBand) {
     marginalRateForSavings = rates.higherRate;
   } else {
     marginalRateForSavings = rates.basicRate;
@@ -245,42 +285,34 @@ export function calculateTax(
     {
       name: `Basic Rate (${pct(rates.basicRate)})`,
       from: 0,
-      to: extendedBasicRateLimit - personalAllowance,
+      to: basicRateBand,
       rate: rates.basicRate,
     },
     {
       name: `Higher Rate (${pct(rates.higherRate)})`,
-      from: extendedBasicRateLimit - personalAllowance,
-      to: rates.higherRateLimit - personalAllowance,
+      from: basicRateBand,
+      to: higherRateBandTop,
       rate: rates.higherRate,
     },
     {
       name: `Additional Rate (${pct(rates.additionalRate)})`,
-      from: rates.higherRateLimit - personalAllowance,
+      from: higherRateBandTop,
       to: Infinity,
       rate: rates.additionalRate,
     },
   ]);
 
   // How much of the basic/higher rate band is already used by non-savings income?
-  const nonSavingsUsedBasic = Math.min(
-    taxableNonSavings,
-    extendedBasicRateLimit - personalAllowance,
-  );
+  const higherRateBandWidth = Math.max(0, higherRateBandTop - basicRateBand);
+  const nonSavingsUsedBasic = Math.min(taxableNonSavings, basicRateBand);
   const nonSavingsUsedHigher = Math.max(
     0,
-    Math.min(
-      taxableNonSavings - nonSavingsUsedBasic,
-      rates.higherRateLimit - extendedBasicRateLimit,
-    ),
+    Math.min(taxableNonSavings - nonSavingsUsedBasic, higherRateBandWidth),
   );
-  const remainingBasic = Math.max(
-    0,
-    extendedBasicRateLimit - personalAllowance - nonSavingsUsedBasic,
-  );
+  const remainingBasic = Math.max(0, basicRateBand - nonSavingsUsedBasic);
   const remainingHigher = Math.max(
     0,
-    rates.higherRateLimit - extendedBasicRateLimit - nonSavingsUsedHigher,
+    higherRateBandWidth - nonSavingsUsedHigher,
   );
 
   // Savings tax bands
@@ -475,12 +507,9 @@ export function calculateTax(
   let marginalRate = 0;
   const totalTaxableForMarginal =
     taxableNonSavings + taxableSavings + taxableDividends;
-  if (totalTaxableForMarginal > rates.higherRateLimit) {
+  if (totalTaxableForMarginal > higherRateBandTop) {
     marginalRate = rates.additionalRate;
-  } else if (
-    totalTaxableForMarginal >
-    extendedBasicRateLimit - personalAllowance
-  ) {
+  } else if (totalTaxableForMarginal > basicRateBand) {
     marginalRate = rates.higherRate;
   } else {
     marginalRate = rates.basicRate;

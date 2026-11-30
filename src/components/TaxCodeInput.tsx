@@ -51,19 +51,37 @@ export function TaxCodeInput({ value, onChange }: Props) {
           className="block w-32 rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-600 px-3 py-2 text-sm font-mono uppercase focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-hidden"
           maxLength={8}
         />
-        <div className="flex-1 flex items-center">
-          {description ? (
+        <div className="flex-1 flex flex-col justify-center gap-1">
+          {description && (
             <p className="text-xs text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 rounded-sm px-2 py-1">
               {description}
             </p>
-          ) : value.code ? (
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              Code-implied allowance (for reference):{" "}
-              <strong>£{Math.max(0, parsed.allowance).toLocaleString()}</strong>
-              {parsed.isScottish && " (Scottish rates)"}
-              {parsed.isWelsh && " (Welsh rates)"}
+          )}
+          {value.code.trim() && (
+            <p
+              className="text-xs text-gray-500 dark:text-gray-400"
+              aria-live="polite"
+            >
+              {!parsed.isRecognised ? (
+                "Code not recognised – the standard Personal Allowance is used."
+              ) : parsed.isNoTax ? (
+                "Employment income is not taxed."
+              ) : parsed.isKCode ? (
+                <>
+                  Adds{" "}
+                  <strong>£{(-parsed.allowance).toLocaleString()}</strong> to
+                  your taxable income
+                </>
+              ) : (
+                <>
+                  Allowance used in the calculation:{" "}
+                  <strong>£{parsed.allowance.toLocaleString()}</strong>
+                </>
+              )}
+              {parsed.isScottish && " (Scottish code)"}
+              {parsed.isWelsh && " (Welsh code)"}
             </p>
-          ) : null}
+          )}
         </div>
       </div>
 
@@ -94,8 +112,9 @@ export function TaxCodeInput({ value, onChange }: Props) {
             £12,570.
           </p>
           <p className="text-gray-500 dark:text-gray-400">
-            For Self Assessment, statutory personal allowance rules are used;
-            PAYE coding adjustments are normally reflected in your tax paid figure.
+            The allowance in your code is used in the calculation, reduced
+            further if your income is over £100,000. Leave it blank to use the
+            standard Personal Allowance.
           </p>
         </div>
       )}
