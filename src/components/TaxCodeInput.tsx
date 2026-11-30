@@ -63,18 +63,18 @@ export function TaxCodeInput({ value, onChange }: Props) {
               aria-live="polite"
             >
               {!parsed.isRecognised ? (
-                "Code not recognised – the standard Personal Allowance is used."
+                "Code not recognised."
               ) : parsed.isNoTax ? (
                 "Employment income is not taxed."
               ) : parsed.isKCode ? (
                 <>
-                  Adds{" "}
+                  PAYE adds{" "}
                   <strong>£{(-parsed.allowance).toLocaleString()}</strong> to
-                  your taxable income
+                  your taxable pay
                 </>
               ) : (
                 <>
-                  Allowance used in the calculation:{" "}
+                  PAYE allowance:{" "}
                   <strong>£{parsed.allowance.toLocaleString()}</strong>
                 </>
               )}
@@ -112,9 +112,11 @@ export function TaxCodeInput({ value, onChange }: Props) {
             £12,570.
           </p>
           <p className="text-gray-500 dark:text-gray-400">
-            The allowance in your code is used in the calculation, reduced
-            further if your income is over £100,000. Leave it blank to use the
-            standard Personal Allowance.
+            Your code only sets how much tax PAYE takes during the year. HMRC
+            lowers it to collect tax on things like rent or company benefits,
+            which are taxed here where you enter them, so your return always
+            uses the standard Personal Allowance (reduced if your income is
+            over £100,000).
           </p>
         </div>
       )}

@@ -149,35 +149,28 @@ export function calculateTax(
         )
       : 0;
 
-  // The tax code sets the starting allowance; the taper still applies on top,
-  // but can only reduce the allowance to nil. Only a K code adds income: its
-  // amount is added to taxable income and it gives no allowance. An NT code
-  // means the employment it applies to is not taxed, and other income gets
-  // the statutory allowance.
+  // The return always uses the statutory allowance, tapered above £100,000.
+  // A tax code only sets how much PAYE takes during the year: HMRC lowers it
+  // (or makes it a K code) to collect tax on things such as rent, company
+  // benefits or untaxed interest. Those are taxed here where they're entered,
+  // and the PAYE they caused is in the tax paid figure, so using the code's
+  // allowance as well would tax them twice. An NT code is the exception: the
+  // employment it applies to is not taxed at all.
   const taxCode = parseTaxCode(inputs.taxCode.code);
-  const codeSetsAllowance = taxCode.isRecognised && !taxCode.isNoTax;
-  const codeAllowance = codeSetsAllowance
-    ? Math.max(0, taxCode.allowance)
-    : rates.personalAllowance;
-  const personalAllowance = Math.max(0, codeAllowance - taperReduction);
-  const taxCodeAddedIncome = taxCode.isKCode ? -taxCode.allowance : 0;
+  const personalAllowance = rates.personalAllowance - taperReduction;
   const untaxedEmploymentIncome = taxCode.isNoTax ? totalEmploymentIncome : 0;
 
   if (taxCode.isNoTax) {
     notes.push(
       "Tax code NT: your employment income is not taxed. Other income uses the standard Personal Allowance.",
     );
-  } else if (codeSetsAllowance && taxCode.allowance !== rates.personalAllowance) {
+  } else if (taxCode.isRecognised && taxCode.allowance !== rates.personalAllowance) {
     const upperCode = inputs.taxCode.code.toUpperCase().trim();
     notes.push(
-      taxCode.isKCode
-        ? `Tax code ${upperCode} adds £${(-taxCode.allowance).toLocaleString()} to your taxable income instead of giving a Personal Allowance.`
-        : `Using the £${taxCode.allowance.toLocaleString()} allowance from tax code ${upperCode} instead of the standard £${rates.personalAllowance.toLocaleString()}.`,
+      `Tax code ${upperCode} only changes the tax taken through PAYE. Your return uses the standard £${rates.personalAllowance.toLocaleString()} Personal Allowance, because what the code adjusts for (such as rent or company benefits) is taxed where you enter it.`,
     );
   } else if (!taxCode.isRecognised && inputs.taxCode.code.trim()) {
-    warnings.push(
-      `Tax code "${inputs.taxCode.code}" wasn't recognised, so the standard £${rates.personalAllowance.toLocaleString()} Personal Allowance is used.`,
-    );
+    warnings.push(`Tax code "${inputs.taxCode.code}" wasn't recognised.`);
   }
 
   if (taxCode.isScottish) {
@@ -229,8 +222,7 @@ export function calculateTax(
   const taxableNonSavings = Math.max(
     0,
     nonSavingsGross -
-      untaxedEmploymentIncome +
-      taxCodeAddedIncome -
+      untaxedEmploymentIncome -
       personalAllowance -
       blindPersonsAllowanceAmount,
   );
